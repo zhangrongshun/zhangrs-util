@@ -98,6 +98,72 @@ public class SnowflakeIdGenerator {
     }
 
     /**
+     * 解析雪花 ID 的各组成部分（时间戳、机器 ID、序列号）。
+     *
+     * <p>与 {@link #nextId()} 互逆：{@code parts(nextId())} 返回的时间戳即生成时的毫秒，
+     * 机器 ID 与序列号与构造/生成时的值一致。可用于调试、审计或测试断言。</p>
+     *
+     * @param id 雪花 ID
+     * @return 各组成部分
+     */
+    public SnowflakeParts parts(long id) {
+        long delta = id >>> TIMESTAMP_SHIFT;
+        long machine = (id >>> MACHINE_ID_SHIFT) & MAX_MACHINE_ID;
+        long seq = id & MAX_SEQUENCE;
+        return new SnowflakeParts(epoch + delta, machine, seq);
+    }
+
+    /**
+     * 雪花 ID 的组成部分。
+     */
+    public static final class SnowflakeParts {
+
+        private final long timestampMillis;
+        private final long machineId;
+        private final long sequence;
+
+        SnowflakeParts(long timestampMillis, long machineId, long sequence) {
+            this.timestampMillis = timestampMillis;
+            this.machineId = machineId;
+            this.sequence = sequence;
+        }
+
+        /**
+         * 绝对毫秒时间戳（epoch + 相对偏移）。
+         *
+         * @return 毫秒时间戳
+         */
+        public long timestampMillis() {
+            return timestampMillis;
+        }
+
+        /**
+         * 机器 ID（0~1023）。
+         *
+         * @return 机器 ID
+         */
+        public long machineId() {
+            return machineId;
+        }
+
+        /**
+         * 序列号（0~4095）。
+         *
+         * @return 序列号
+         */
+        public long sequence() {
+            return sequence;
+        }
+
+        @Override
+        public String toString() {
+            return "SnowflakeParts{timestampMillis=" + timestampMillis
+                    + ", machineId=" + machineId
+                    + ", sequence=" + sequence + '}';
+        }
+    }
+
+    /**
      * 机器 ID。
      *
      * @return 机器 ID

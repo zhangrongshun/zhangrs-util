@@ -129,4 +129,35 @@ class SnowflakeIdGeneratorTest {
         assertEquals(3L, generator.getMachineId());
         assertEquals(SnowflakeIdGenerator.DEFAULT_EPOCH, generator.getEpoch());
     }
+
+    @Test
+    void partsDecodeGeneratedId() {
+        MutableClock clock = new MutableClock(1_000_000L);
+        SnowflakeIdGenerator generator = new SnowflakeIdGenerator(5, 500L, clock);
+
+        long first = generator.nextId();
+        SnowflakeIdGenerator.SnowflakeParts parts = generator.parts(first);
+        // 时间戳 = epoch + (now - epoch) = now，机器 ID 与序列号还原
+        assertEquals(1_000_000L, parts.timestampMillis());
+        assertEquals(5L, parts.machineId());
+        assertEquals(0L, parts.sequence());
+
+        // 同一毫秒第二枚 ID 的序列号为 1
+        long second = generator.nextId();
+        assertEquals(1L, generator.parts(second).sequence());
+        assertEquals(5L, generator.parts(second).machineId());
+
+        // 下一毫秒：时间戳推进、序列号归零
+        clock.now = 1_000_001L;
+        long third = generator.nextId();
+        assertEquals(1_000_001L, generator.parts(third).timestampMillis());
+        assertEquals(0L, generator.parts(third).sequence());
+
+        // 手动拼装的 ID 也能解析（与 nextId 布局一致）
+        long manual = (1_234L << 22) | (7L << 12) | 42L;
+        SnowflakeIdGenerator.SnowflakeParts manualParts = generator.parts(manual);
+        assertEquals(500L + 1_234L, manualParts.timestampMillis());
+        assertEquals(7L, manualParts.machineId());
+        assertEquals(42L, manualParts.sequence());
+    }
 }

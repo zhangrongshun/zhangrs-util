@@ -22,7 +22,7 @@
 
     <groupId>io.github.zhangrongshun</groupId>
     <artifactId>zhangrs-util</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>jar</packaging>
 
     <name>zhangrs-util</name>
@@ -87,12 +87,6 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>1.7.36</version>
-        </dependency>
-        <!-- 预留依赖：当前代码尚未引用 -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>2.23.0</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

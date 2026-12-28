@@ -3,6 +3,28 @@
 本项目所有显著变更都记录在此文件中。
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- 编解码：`HexUtils`（位对齐十六进制编解码，保留前导零字节，小写/大写两种字母表）
+- 重试：`RetryUtils.executeChecked(...)`（重试可抛出受检异常的动作，与 `execute` 的 `RuntimeException` 语义互补）
+- 数学：`NumberUtils.toBigInteger(String, int)` / `NumberUtils.toString(BigInteger, int)`，并补充 2~36 进制参数校验
+- ID：`SnowflakeIdGenerator.parts(long)` 解析雪花 ID 的组成部分（时间戳 / 机器 ID / 序列号）
+
+### Changed
+
+- 依赖清理：移除未使用的 jackson-core
+- 版本：1.0.0 → 1.1.0
+
+### Fixed
+
+- `RetryUtils`：修正类 Javadoc 的中断语义描述（等待被中断时应立即终止重试并恢复中断标记，而非抛出"最后一次失败的原因"）；该行为本身正确，仅文档不符
+
+### Tests
+
+- 新增 `HexUtilsTest`、补充 `RetryUtilsTest`（中断路径、受检异常路径）、`NumberUtilsTest`（进制校验、往返）、`LongRadixConverterTest`（定长补零/截断、边界值）、`SnowflakeIdGeneratorTest`（`parts` 解析）
+
 ## [1.0.0] - 2026-12-28
 
 首个整理后的正式版本。

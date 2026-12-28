@@ -13,6 +13,8 @@
 | `io.github.zhangrongshun.util` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
 | `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
+| `io.github.zhangrongshun.util.codec` | `HexUtils` | 十六进制编解码（位对齐语义，保留前导零字节，小写/大写两种字母表） |
+| `io.github.zhangrongshun.util.format` | `ByteSizeUtils` | 字节大小格式化/解析（1024 进制，支持 KB/KiB/K 等后缀） |
 | `io.github.zhangrongshun.util.io` | `CustomizedLineIterator` / `FileUtils` / `ExtFiles` | 自定义行分隔符的逐行读取（迭代器 / Stream），`readString`/`writeString`（Java 11 API 的 Java 8 兼容版） |
 | `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
 | `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
@@ -21,7 +23,7 @@
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
-| `io.github.zhangrongshun.util.id` | `SnowflakeIdGenerator` | 雪花算法 ID 生成器（41 位时间戳 + 10 位机器 ID + 12 位序列号，时钟可注入） |
+| `io.github.zhangrongshun.util.id` | `SnowflakeIdGenerator` | 雪花算法 ID 生成器（41 位时间戳 + 10 位机器 ID + 12 位序列号，时钟可注入，`parts(long)` 解析各组成部分） |
 | `io.github.zhangrongshun.util.retry` | `RetryUtils` | 指数退避重试执行（可注入等待策略便于测试） |
 | `io.github.zhangrongshun.util.sm` | `Sm3Utils` / `Sm4Utils` | 国密 SM3 摘要、HMAC-SM3、SM4 ECB/CBC（BouncyCastle，支持随机密钥生成） |
 
@@ -41,6 +43,19 @@ DigitUtils.parseLong("ff", 16);                               // 255
 // 定长输出（枚举实例）
 LongRadixConverter.BASE36_UPPERCASE_PRIORITY.toString(100L, 8);   // "0000002S"
 LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100L, 4);   // "001C"
+```
+
+### 十六进制编解码
+
+```java
+// 位对齐语义，保留前导零字节（与 BaseNCoder 的数值语义不同）
+String hex = HexUtils.encode(new byte[]{0x00, 0x0F});   // "000f"
+String hexUpper = HexUtils.encodeUpper(new byte[]{0x0A}); // "0A"
+byte[] raw = HexUtils.decode("000F");                    // {0x00, 0x0F}
+
+// 字节大小格式化/解析
+String human = ByteSizeUtils.format(1536);   // "1.5 KB"
+long bytes = ByteSizeUtils.parse("2G");      // 2147483648
 ```
 
 ### 自定义行分隔符读取
@@ -116,6 +131,11 @@ bucket.tryAcquire(2);
 ```java
 // 失败后指数退避重试（间隔 100ms、200ms、400ms...）
 String result = RetryUtils.execute(5, 100, () -> callRemoteService());
+
+// 动作可抛受检异常时用 executeChecked
+String result2 = RetryUtils.executeChecked(5, 100, () -> callRemoteServiceChecked());
+
+// 等待被中断时立即终止重试并恢复中断标记
 ```
 
 ### ID 生成
@@ -127,6 +147,10 @@ long id = generator.nextId();
 
 // 与进制转换配合得到短字符串
 String shortId = DigitUtils.toString(id, 62);
+
+// 解析 ID 组成部分（时间戳、机器 ID、序列号）
+SnowflakeIdGenerator.SnowflakeParts parts = generator.parts(id);
+long timestamp = parts.timestampMillis(); // 生成时的毫秒时间戳
 ```
 
 ### URL 处理
