@@ -70,4 +70,5 @@ public final class RandomStringGenerator {
         }
         return new String(result);
     }
+
 }
