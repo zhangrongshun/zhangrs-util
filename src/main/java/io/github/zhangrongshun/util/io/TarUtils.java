@@ -1,81 +1,85 @@
 package io.github.zhangrongshun.util.io;
 
-import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.util.Assert;
+import org.checkerframework.checker.nullness.qual.NonNull;
 
 import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.io.UncheckedIOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.Objects;
 
+/**
+ * tar 打包工具（基于 commons-compress，GNU 长文件名模式）。
+ *
+ * <p>条目名统一为相对 workPath 的 POSIX 风格路径（'/' 分隔），避免 Windows 反斜杠进入归档。</p>
+ */
 public class TarUtils {
 
-    private static final Logger log = LoggerFactory.getLogger(TarUtils.class);
-
+    /**
+     * 把 workPath 下的多个文件/目录打包到 dest。
+     *
+     * @param workPath 基准路径，paths 中的相对路径基于它解析
+     * @param dest     目标 tar 文件
+     * @param paths    要打包的相对路径；目录递归打包，不存在的路径被忽略
+     * @throws UncheckedIOException 打包过程中发生 IO 错误
+     */
     public static void tar(Path workPath, Path dest, String... paths) {
-        Assert.notNull(workPath, "workPath");
-        Assert.notNull(dest, "dest");
-        Assert.notEmpty(paths, "paths");
-        try (TarArchiveOutputStream tarArchiveOutputStream = new TarArchiveOutputStream(new BufferedOutputStream(Files.newOutputStream(dest)))) {
+        Objects.requireNonNull(workPath, "workPath");
+        Objects.requireNonNull(dest, "dest");
+        Objects.requireNonNull(paths, "paths");
+        if (paths.length == 0) {
+            throw new IllegalArgumentException("paths is empty");
+        }
+        try (TarArchiveOutputStream tarArchiveOutputStream = new TarArchiveOutputStream(
+                new BufferedOutputStream(Files.newOutputStream(dest)))) {
             tarArchiveOutputStream.setLongFileMode(TarArchiveOutputStream.LONGFILE_GNU);
             for (String p : paths) {
                 Path path = Paths.get(workPath.toString(), p).normalize();
                 if (Files.isRegularFile(path)) {
                     putArchiveEntry(workPath, path, tarArchiveOutputStream);
                 } else if (Files.isDirectory(path)) {
-                    Files.walkFileTree(path, new SimpleFileVisitor<Path>() {
-                        @Override
-                        public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                            putArchiveEntry(workPath, dir, tarArchiveOutputStream);
-                            return super.preVisitDirectory(dir, attrs);
-                        }
-
-                        @Override
-                        public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                            putArchiveEntry(workPath, file, tarArchiveOutputStream);
-                            return super.visitFile(file, attrs);
-                        }
-                    });
+                    tarDirectory(workPath, path, tarArchiveOutputStream);
                 }
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException("tar failed: " + dest, e);
         }
     }
 
+    private static void tarDirectory(Path workPath, Path dir, TarArchiveOutputStream tarArchiveOutputStream) throws IOException {
+        Files.walkFileTree(dir, new SimpleFileVisitor<Path>() {
+
+            @NonNull
+            @Override
+            public FileVisitResult preVisitDirectory(@NonNull Path d, @NonNull BasicFileAttributes attrs) throws IOException {
+                putArchiveEntry(workPath, d, tarArchiveOutputStream);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @NonNull
+            @Override
+            public FileVisitResult visitFile(@NonNull Path file, @NonNull BasicFileAttributes attrs) throws IOException {
+                putArchiveEntry(workPath, file, tarArchiveOutputStream);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
     private static void putArchiveEntry(Path workPath, Path p, TarArchiveOutputStream tarArchiveOutputStream) throws IOException {
-        TarArchiveEntry entry = new TarArchiveEntry(p.toFile(), workPath.relativize(p).normalize().toString());
+        String entryName = workPath.relativize(p).normalize().toString().replace('\\', '/');
+        TarArchiveEntry entry = new TarArchiveEntry(p.toFile(), entryName);
         tarArchiveOutputStream.putArchiveEntry(entry);
         if (Files.isRegularFile(p)) {
             Files.copy(p, tarArchiveOutputStream);
         }
         tarArchiveOutputStream.closeArchiveEntry();
-    }
-
-    public static void main(String[] args) throws IOException {
-//        TreeSet<Path> objects = new TreeSet<>();
-//        objects.add(Paths.get( "repository"));
-//        objects.add(Paths.get(".gradle-enterprise"));
-//        objects.add(Paths.get("1.tar"));
-//        tar(Paths.get("C:\\Users\\zhangrs\\.m2"), Paths.get("D:\\1.tar"), objects);
-//        Files.copy(Paths.get("D:\\1\\"), Paths.get("D:\\2\\"), StandardCopyOption.REPLACE_EXISTING);
-//        Files.walkFileTree(Paths.get("D:\\1\\"), new SimpleFileVisitor<Path>(){
-//
-//        });
-//        tar(Paths.get("D:\\010\\"), Paths.get("D:\\010\\111\\3.tar"), "2.json", "020/1.txt", "020", "020");
-//        Path path = Paths.get("/d/1", "../010").normalize();
-//        System.out.println(path);
-        byte[] bytes = "1287z".getBytes(StandardCharsets.UTF_8);
-        System.out.println(Collections.singletonList(bytes));
-        String s = Hex.encodeHexString(bytes);
-        System.out.println(s);
     }
 
 }

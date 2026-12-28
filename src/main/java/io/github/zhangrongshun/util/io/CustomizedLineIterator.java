@@ -6,36 +6,41 @@ import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.Reader;
-import java.util.*;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 
+/**
+ * 支持自定义行分隔符的行迭代器（commons-io LineIterator 的自定义分隔符版本）。
+ *
+ * <p>行为约定：</p>
+ * <ul>
+ *     <li>分隔符完全匹配时结束当前行，行内容可为空字符串（连续分隔符产生空行）；</li>
+ *     <li>结尾不以分隔符结束时，剩余字符作为最后一行返回（含尾部不完整的分隔符字符）；</li>
+ *     <li>读取到 EOF 后自动关闭底层流（与 commons-io LineIterator 一致）；</li>
+ *     <li>自重叠分隔符（如 "aab"）也能正确匹配。</li>
+ * </ul>
+ */
 public class CustomizedLineIterator implements Iterator<String>, Closeable {
 
-    private final String lineSeparator;
-
-    private final int lineSeparatorCharsCount;
-
     private final BufferedReader bufferedReader;
+    private final char[] separatorChars;
 
     private String cachedLine;
-
     private boolean finished;
-
-    private List<Character> cachedLineChars;
-
+    private final StringBuilder lineChars = new StringBuilder();
 
     public CustomizedLineIterator(Reader reader, String lineSeparator) {
         Objects.requireNonNull(reader, "reader");
         if (lineSeparator == null || lineSeparator.isEmpty()) {
             throw new IllegalArgumentException("lineSeparator");
         }
-        this.lineSeparator = lineSeparator;
-        this.lineSeparatorCharsCount = lineSeparator.length();
+        this.separatorChars = lineSeparator.toCharArray();
         if (reader instanceof BufferedReader) {
-            bufferedReader = (BufferedReader) reader;
+            this.bufferedReader = (BufferedReader) reader;
         } else {
-            bufferedReader = new BufferedReader(reader);
+            this.bufferedReader = new BufferedReader(reader);
         }
-        cachedLineChars = new ArrayList<>();
     }
 
     @Override
@@ -46,43 +51,45 @@ public class CustomizedLineIterator implements Iterator<String>, Closeable {
         if (finished) {
             return false;
         }
-        char[] lineSeparatorChars = new char[this.lineSeparatorCharsCount];
         try {
-            for (; ; ) {
-                int b = bufferedReader.read();
-                if (b == IOUtils.EOF) {
-                    finished = true;
-                    return getNextLine();
-                } else {
-                    char c = (char) b;
-                    cachedLineChars.add(c);
-                    char[] temp = new char[this.lineSeparatorCharsCount];
-                    System.arraycopy(lineSeparatorChars, 1, temp, 0, this.lineSeparatorCharsCount - 1);
-                    temp[lineSeparatorCharsCount - 1] = c;
-                    lineSeparatorChars = temp;
-                    String s = new String(temp);
-                    if (this.lineSeparator.equals(s)) {
-                        return getNextLine();
-                    }
+            int b;
+            while ((b = bufferedReader.read()) != IOUtils.EOF) {
+                lineChars.append((char) b);
+                if (endsWithSeparator()) {
+                    cachedLine = lineChars.substring(0, lineChars.length() - separatorChars.length);
+                    lineChars.setLength(0);
+                    return true;
                 }
             }
+            finished = true;
+            IOUtils.closeQuietly(bufferedReader);
+            if (lineChars.length() > 0) {
+                cachedLine = lineChars.toString();
+                lineChars.setLength(0);
+                return true;
+            }
+            return false;
         } catch (IOException ioe) {
             IOUtils.closeQuietly(this, ioe::addSuppressed);
             throw new IllegalStateException(ioe);
         }
     }
 
-    private boolean getNextLine() {
-        int charCount = finished ? cachedLineChars.size() : cachedLineChars.size() - this.lineSeparatorCharsCount;
-        if (charCount > 0 || !finished) {
-            char[] cs1 = new char[charCount];
-            for (int i = 0; i < charCount; i++) {
-                cs1[i] = cachedLineChars.get(i);
-            }
-            cachedLine = new String(cs1);
+    /**
+     * 当前行缓冲是否以分隔符结尾。
+     */
+    private boolean endsWithSeparator() {
+        int length = lineChars.length();
+        int count = separatorChars.length;
+        if (length < count) {
+            return false;
         }
-        cachedLineChars.clear();
-        return cachedLine != null;
+        for (int i = 0; i < count; i++) {
+            if (lineChars.charAt(length - count + i) != separatorChars[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -97,7 +104,9 @@ public class CustomizedLineIterator implements Iterator<String>, Closeable {
 
     @Override
     public void close() throws IOException {
-        cachedLineChars = null;
+        finished = true;
+        cachedLine = null;
+        lineChars.setLength(0);
         IOUtils.close(bufferedReader);
     }
 

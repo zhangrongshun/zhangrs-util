@@ -8,38 +8,37 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
+/**
+ * {@link Files} 的扩展工具。
+ */
 public class ExtFiles {
 
-    public static void main(String[] args) throws IOException {
-        int i = 0;
-        try (Stream<String> lines = Files.lines(Paths.get("D:\\1.json"), StandardCharsets.UTF_8)) {
-//            lines.forEach(System.out::println);
-            i++;
-        }
-        System.out.println(i);
-    }
-
+    /**
+     * 按自定义行分隔符逐行读取文件，语义与 {@link Files#lines(Path, Charset)} 一致：
+     * 顺序流、延迟读取，返回的 Stream 关闭时关闭底层文件流。
+     */
     public static Stream<String> lines(Path path, Charset cs, String lineSeparator) throws IOException {
         CharsetDecoder decoder = cs.newDecoder();
         Reader reader = new InputStreamReader(Files.newInputStream(path), decoder);
-        CustomLineSeparatorBufferedReader br = new CustomLineSeparatorBufferedReader(reader, lineSeparator);
+        boolean success = false;
         try {
-            return br.lines().onClose(() -> {
-                try {
-                    br.close();
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            });
-        } catch (Error | RuntimeException e) {
-            IOUtils.close(br, e::addSuppressed);
-            throw e;
+            CustomizedLineIterator iterator = new CustomizedLineIterator(reader, lineSeparator);
+            Spliterator<String> spliterator =
+                    Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED | Spliterator.NONNULL);
+            Stream<String> stream = StreamSupport.stream(spliterator, false);
+            success = true;
+            return stream.onClose(() -> IOUtils.closeQuietly(reader));
+        } finally {
+            if (!success) {
+                IOUtils.closeQuietly(reader);
+            }
         }
     }
 
