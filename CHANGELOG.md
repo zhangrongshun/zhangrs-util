@@ -1,0 +1,40 @@
+# Changelog
+
+本项目所有显著变更都记录在此文件中。
+格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [1.0.0] - 2026-12-28
+
+首个整理后的正式版本。
+
+### Added
+
+- 进制转换：`DigitUtils`（long ↔ 2~62 进制互转，≤36 与 JDK 兼容）、`LongRadixConverter`（16/36/62 × 大小写字母表、定长补零）、`NumberUtils`（BigInteger 任意精度）
+- 编解码：`BaseNCoder`（16/36/62 进制数值编码）、`Base32Coder`（Base32 / Base32Hex）
+- 密码与随机：`PasswordGenerator`（策略约束 + 可排除易混淆字符）、`RandomStringGenerator`（字母表随机串，可注入随机源）
+- IO：自定义行分隔符读取（`CustomizedLineIterator` / `FileUtils` / `ExtFiles`）、`readString`/`writeString`（Java 11 API 的 Java 8 兼容版）、`TarUtils`（tar 打包/解包，Zip-Slip 防护）、`ObjectUtils`（深拷贝、`serialize`/`deserialize`）
+- 国密：`Sm3Utils`（摘要/HMAC）、`Sm4Utils`（ECB/CBC、随机密钥生成）
+- 限速：`TokenBucket`（可注入时钟）、`RateLimitInputStream` / `RateLimitOutputStream`、`RateLimiterWrapper`
+- 重试：`RetryUtils`（指数退避，可注入等待策略）
+- URL：`UrlUtils`（query 解析/构建/追加）
+- ID：`SnowflakeIdGenerator`（雪花算法，可注入时钟）
+- 工程化：Maven Wrapper、GitHub Actions 矩阵 CI（ubuntu/windows × JDK 8/11/17/21）、Dependabot、JaCoCo 覆盖率报告、`.editorconfig` / `.gitattributes`、release profile（源码 + javadoc jar）
+
+### Fixed
+
+- `LongRadixConverter`：构造顺序错误导致 UPPERCASE_PRIORITY 字母表从未生效；负数定长补零时负号位置错乱（如 `000-5`）
+- `Base32Coder`：标准字母表误用 Base32Hex 变体；`encodeHex(byte[])` 重载漏传 `useHex=true`
+- `RateLimitOutputStream`：令牌重复计费导致实际限速远低于设定值（重写为令牌桶）
+- `BaseNCoder`：`new BigInteger(bytes)` 符号位语义导致高位字节 round-trip 不保真（改为无符号大整数）
+- `TarUtils`：Windows 下反斜杠进入 tar 条目名
+
+### Security
+
+- commons-compress 1.25.0 → 1.26.2（CVE-2024-25710 无限循环、CVE-2024-26308 内存耗尽）
+- bcprov-jdk18on 1.78 → 1.83
+
+### Changed
+
+- 依赖清理：移除未使用的 spring-core；显式声明 checker-qual；pom 元数据去除 mybatis 模板残留
+- 结构整理：删除实验类，按 codec/io/math/net/ratelimit/retry/sm/id 分包
+- 测试：0 → 138 个 JUnit 5 测试，CI 矩阵全绿

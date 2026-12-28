@@ -8,17 +8,22 @@
 |---|---|---|
 | `io.github.zhangrongshun.util` | `DigitUtils` | long ↔ 2~62 进制字符串互转（≤36 进制直接复用 JDK，与 `Long.toString`/`Long.parseLong` 兼容） |
 | `io.github.zhangrongshun.util` | `LongRadixConverter` | 枚举式进制转换器：16/36/62 进制 × 大小写优先两种字母表，支持定长补零输出 |
-| `io.github.zhangrongshun.util` | `PasswordGenerator` | 密码生成：`SecureRandom`，保证大小写/数字/特殊字符各至少一个、首字符为字母、相邻不重复 |
+| `io.github.zhangrongshun.util` | `PasswordGenerator` | 密码生成：`SecureRandom`，保证大小写/数字/特殊字符各至少一个、首字符为字母、相邻不重复，可排除易混淆字符（i l o I O 0 1） |
+| `io.github.zhangrongshun.util` | `RandomStringGenerator` | 指定字母表的随机字符串生成（可注入随机源，`nextAlphanumeric` 快捷方法） |
 | `io.github.zhangrongshun.util` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
-| `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36 进制数值编码（BigInteger 语义，前导零字节不保留） |
+| `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
-| `io.github.zhangrongshun.util.io` | `CustomizedLineIterator` / `FileUtils` / `ExtFiles` | 自定义行分隔符的逐行读取（迭代器 / Stream 两种形式） |
-| `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包（GNU 长文件名，条目名统一 POSIX 风格） |
-| `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝 |
+| `io.github.zhangrongshun.util.io` | `CustomizedLineIterator` / `FileUtils` / `ExtFiles` | 自定义行分隔符的逐行读取（迭代器 / Stream），`readString`/`writeString`（Java 11 API 的 Java 8 兼容版） |
+| `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
+| `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
+| `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加（x-www-form-urlencoded，UTF-8） |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
-| `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` | 限速输出流（令牌桶，桶容量为 1 秒配额） |
-| `io.github.zhangrongshun.util.sm` | `Sm3Utils` / `Sm4Utils` | 国密 SM3 摘要、HMAC-SM3、SM4 ECB/CBC（BouncyCastle） |
+| `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
+| `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
+| `io.github.zhangrongshun.util.id` | `SnowflakeIdGenerator` | 雪花算法 ID 生成器（41 位时间戳 + 10 位机器 ID + 12 位序列号，时钟可注入） |
+| `io.github.zhangrongshun.util.retry` | `RetryUtils` | 指数退避重试执行（可注入等待策略便于测试） |
+| `io.github.zhangrongshun.util.sm` | `Sm3Utils` / `Sm4Utils` | 国密 SM3 摘要、HMAC-SM3、SM4 ECB/CBC（BouncyCastle，支持随机密钥生成） |
 
 ## 快速上手
 
@@ -53,13 +58,20 @@ try (CustomizedLineIterator it = FileUtils.customizedLineIterator(
 try (Stream<String> lines = ExtFiles.lines(path, StandardCharsets.UTF_8, "\r\n")) {
     lines.forEach(this::process);
 }
+
+// 整文件读写（Java 11 Files.readString/writeString 的 Java 8 版）
+String text = ExtFiles.readString(path, StandardCharsets.UTF_8);
+ExtFiles.writeString(path, "新内容", StandardCharsets.UTF_8);
 ```
 
-### tar 打包
+### tar 打包与解包
 
 ```java
 // 把 workPath 下的 2.json、020 目录打包到 D:\out.tar
 TarUtils.tar(Paths.get("D:\\data"), Paths.get("D:\\out.tar"), "2.json", "020");
+
+// 解包（自动创建目标目录，拒绝越界条目路径）
+TarUtils.untar(Paths.get("D:\\out.tar"), Paths.get("D:\\extracted"));
 ```
 
 ### 国密
@@ -68,7 +80,7 @@ TarUtils.tar(Paths.get("D:\\data"), Paths.get("D:\\out.tar"), "2.json", "020");
 byte[] digest = Sm3Utils.hash("abc".getBytes(StandardCharsets.UTF_8));
 byte[] mac = Sm3Utils.hmac(key, data);
 
-byte[] key = "1234567890abcdef".getBytes(StandardCharsets.UTF_8); // 16 字节
+byte[] key = Sm4Utils.generateKey();                            // 随机 16 字节密钥
 byte[] ct = Sm4Utils.encryptEcbPadding(data, key);
 byte[] pt = Sm4Utils.decryptEcbPadding(ct, key);
 
@@ -89,12 +101,70 @@ limiter.updateRate(200); // 运行期调整
 
 // 输出流限速：每秒最多 64 KiB
 OutputStream out = new RateLimitOutputStream(fileOut, 64 * 1024);
+
+// 输入流限速
+InputStream in = new RateLimitInputStream(fileIn, 64 * 1024);
+
+// 通用令牌桶
+TokenBucket bucket = new TokenBucket(100, 10); // 容量 100，速率 10 个/秒
+bucket.acquire(3);
+bucket.tryAcquire(2);
+```
+
+### 重试
+
+```java
+// 失败后指数退避重试（间隔 100ms、200ms、400ms...）
+String result = RetryUtils.execute(5, 100, () -> callRemoteService());
+```
+
+### ID 生成
+
+```java
+// 雪花 ID：不同实例配置不同 machineId（0~1023）
+SnowflakeIdGenerator generator = new SnowflakeIdGenerator(1);
+long id = generator.nextId();
+
+// 与进制转换配合得到短字符串
+String shortId = DigitUtils.toString(id, 62);
+```
+
+### URL 处理
+
+```java
+Map<String, List<String>> params = UrlUtils.parseQuery("a=1&b=hello+world&a=2");
+// {a=[1, 2], b=[hello world]}
+
+Map<String, String> extra = new LinkedHashMap<>();
+extra.put("page", "2");
+String url = UrlUtils.appendQuery("https://example.com/list?kw=中文", extra);
+// https://example.com/list?kw=%E4%B8%AD%E6%96%87&page=2
+```
+
+### 密码与随机字符串
+
+```java
+String pwd = PasswordGenerator.generate(12);        // 含易混淆字符
+String safe = PasswordGenerator.generate(12, true); // 排除 i l o I O 0 1
+
+String id = RandomStringGenerator.nextAlphanumeric(8);   // "aZ3kP9xQ"
+String hex = RandomStringGenerator.of("0123456789abcdef").next(16);
+RandomStringGenerator seeded = new RandomStringGenerator("01", new Random(42)); // 可重现输出
 ```
 
 ## 构建
 
+仓库自带 Maven Wrapper，无需安装 Maven（仅要求 JDK 8+ 在 PATH 上）：
+
 ```bash
-mvn test
+./mvnw test                # 编译并运行测试（Windows 下用 mvnw.cmd）
+./mvnw verify              # 测试 + 覆盖率报告（target/site/jacoco/index.html）
+./mvnw -Prelease package   # 附带源码与 javadoc jar
 ```
 
-依赖通过 Maven 中央仓库解析（内置阿里云镜像加速，见 `pom.xml` 中 `repositories` 配置）。
+## 持续集成
+
+- GitHub Actions（`.github/workflows/ci.yml`）：ubuntu/windows × JDK 8/11/17/21 矩阵运行 `./mvnw verify`
+- Dependabot（`.github/dependabot.yml`）：Maven 依赖与 GitHub Actions 版本的月度自动更新
+
+依赖通过 Maven Central 解析（内置阿里云镜像加速，见 `pom.xml` 中 `repositories` 配置）。

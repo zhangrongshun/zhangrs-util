@@ -1,9 +1,11 @@
 package io.github.zhangrongshun.util.io;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,13 +14,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Objects;
 
 /**
- * tar 打包工具（基于 commons-compress，GNU 长文件名模式）。
+ * tar 打包/解包工具（基于 commons-compress，GNU 长文件名模式）。
  *
- * <p>条目名统一为相对 workPath 的 POSIX 风格路径（'/' 分隔），避免 Windows 反斜杠进入归档。</p>
+ * <p>条目名统一为 POSIX 风格路径（'/' 分隔），避免 Windows 反斜杠进入归档。</p>
  */
 public class TarUtils {
 
@@ -80,6 +83,57 @@ public class TarUtils {
             Files.copy(p, tarArchiveOutputStream);
         }
         tarArchiveOutputStream.closeArchiveEntry();
+    }
+
+    /**
+     * 把 tar 归档解包到 destDir。
+     *
+     * <p>安全策略（Zip-Slip 防护）：条目名按 POSIX 风格解析后必须落在 destDir 内，
+     * 包含 {@code ../} 回溯或绝对路径的条目会被拒绝（抛出 IllegalArgumentException）。
+     * 文件权限位不保留。</p>
+     *
+     * @param source  tar 归档文件
+     * @param destDir 目标目录（不存在时自动创建，含父目录）
+     * @throws UncheckedIOException 解包过程中发生 IO 错误
+     * @throws IllegalArgumentException 条目路径越界时抛出
+     */
+    public static void untar(Path source, Path destDir) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(destDir, "destDir");
+        Path base = destDir.toAbsolutePath().normalize();
+        try (TarArchiveInputStream in = new TarArchiveInputStream(
+                new BufferedInputStream(Files.newInputStream(source)))) {
+            Files.createDirectories(base);
+            TarArchiveEntry entry;
+            while ((entry = in.getNextEntry()) != null) {
+                Path target = resolveSecure(base, entry.getName());
+                if (entry.isDirectory()) {
+                    Files.createDirectories(target);
+                } else {
+                    Path parent = target.getParent();
+                    if (parent != null) {
+                        Files.createDirectories(parent);
+                    }
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("untar failed: " + source, e);
+        }
+    }
+
+    /**
+     * 解析条目名为目标目录内的安全路径；越界（../ 回溯、绝对路径等）时抛出 IllegalArgumentException。
+     */
+    private static Path resolveSecure(Path base, String entryName) {
+        if (entryName.isEmpty()) {
+            return base;
+        }
+        Path resolved = base.resolve(entryName).normalize();
+        if (!resolved.startsWith(base)) {
+            throw new IllegalArgumentException("Blocked tar entry escaping target directory: " + entryName);
+        }
+        return resolved;
     }
 
 }

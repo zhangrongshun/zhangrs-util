@@ -1,6 +1,7 @@
 package io.github.zhangrongshun.util.codec;
 
 import io.github.zhangrongshun.util.codec.exception.BaseNDecoderException;
+import io.github.zhangrongshun.util.DigitUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -41,6 +42,7 @@ class BaseNCoderTest {
             random.nextBytes(bytes);
             assertArrayEquals(expectedRoundTrip(bytes), BaseNCoder.decodeBase16(BaseNCoder.encodeBase16(bytes)));
             assertArrayEquals(expectedRoundTrip(bytes), BaseNCoder.decodeBase36(BaseNCoder.encodeBase36(bytes)));
+            assertArrayEquals(expectedRoundTrip(bytes), BaseNCoder.decodeBase62(BaseNCoder.encodeBase62(bytes)));
         }
         for (byte[] bytes : SAMPLES) {
             assertArrayEquals(expectedRoundTrip(bytes), BaseNCoder.decodeBase16(BaseNCoder.encodeBase16(bytes)));
@@ -77,5 +79,34 @@ class BaseNCoderTest {
         assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase36("-1"));
         assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase36("0#0"));
         assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase36(""));
+    }
+
+    @Test
+    void base62KnownVectors() throws BaseNDecoderException {
+        assertEquals("0", BaseNCoder.encodeBase62(new byte[0]));
+        assertEquals("0", BaseNCoder.encodeBase62(new byte[]{0}));
+        assertEquals("1", BaseNCoder.encodeBase62(new byte[]{1}));
+        assertEquals("10", BaseNCoder.encodeBase62(new byte[]{62}));
+        // 36 在 62 进制字母表中是 'A'（0-9 a-z A-Z）
+        assertEquals("A", BaseNCoder.encodeBase62(new byte[]{36}));
+        assertEquals("47", BaseNCoder.encodeBase62(new byte[]{(byte) 0xFF})); // 255 = 4*62 + 7
+        assertArrayEquals(new byte[]{62}, BaseNCoder.decodeBase62("10"));
+        assertArrayEquals(new byte[]{(byte) 0xFF}, BaseNCoder.decodeBase62("47"));
+    }
+
+    @Test
+    void base62AgreesWithDigitUtilsForSmallValues() {
+        for (int v = 1; v <= 127; v++) {
+            assertEquals(DigitUtils.toString(v, 62), BaseNCoder.encodeBase62(new byte[]{(byte) v}), "v=" + v);
+        }
+    }
+
+    @Test
+    void base62RejectsInvalidInput() throws BaseNDecoderException {
+        assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase62(""));
+        assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase62("-1"));
+        assertThrows(BaseNDecoderException.class, () -> BaseNCoder.decodeBase62("a#b"));
+        assertNull(BaseNCoder.decodeBase62(null));
+        assertNull(BaseNCoder.encodeBase62(null));
     }
 }

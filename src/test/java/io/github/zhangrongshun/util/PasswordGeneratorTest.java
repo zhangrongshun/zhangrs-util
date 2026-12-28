@@ -56,4 +56,27 @@ class PasswordGeneratorTest {
         }
         return false;
     }
+
+    @Test
+    void excludesConfusableCharactersWhenRequested() {
+        String confusable = "iloIO01";
+        for (int length = 4; length <= 32; length++) {
+            for (int i = 0; i < 200; i++) {
+                String password = PasswordGenerator.generate(length, true);
+                assertEquals(length, password.length(), password);
+
+                for (char c : password.toCharArray()) {
+                    assertTrue(confusable.indexOf(c) < 0, password + " contains confusable " + c);
+                }
+                // 排除后四类字符仍然齐备
+                assertTrue(containsAny(password, LOWERCASE), password);
+                assertTrue(containsAny(password, UPPERCASE), password);
+                assertTrue(containsAny(password, DIGITS), password);
+                assertTrue(containsAny(password, SPECIAL), password);
+                for (int j = 1; j < password.length(); j++) {
+                    assertNotEquals(password.charAt(j - 1), password.charAt(j), password);
+                }
+            }
+        }
+    }
 }

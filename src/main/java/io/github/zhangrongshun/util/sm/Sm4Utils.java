@@ -22,6 +22,15 @@ public class Sm4Utils extends SmBase {
     private static final int BLOCK_SIZE = 16;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /**
+     * 生成随机 SM4 密钥（16 字节）。
+     */
+    public static byte[] generateKey() {
+        byte[] key = new byte[BLOCK_SIZE];
+        RANDOM.nextBytes(key);
+        return key;
+    }
+
     private static byte[] requireValidKey(byte[] key) {
         Objects.requireNonNull(key, "key");
         if (key.length != BLOCK_SIZE) {

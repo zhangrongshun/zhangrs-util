@@ -56,6 +56,18 @@ class Sm4UtilsTest {
     }
 
     @Test
+    void generateKeyProducesRandomUsableKeys() throws GeneralSecurityException {
+        byte[] key1 = Sm4Utils.generateKey();
+        assertEquals(16, key1.length);
+        byte[] key2 = Sm4Utils.generateKey();
+        assertEquals(16, key2.length);
+        assertFalse(Arrays.equals(key1, key2));
+
+        byte[] plain = "hello".getBytes(StandardCharsets.UTF_8);
+        assertArrayEquals(plain, Sm4Utils.decryptEcbPadding(Sm4Utils.encryptEcbPadding(plain, key1), key1));
+    }
+
+    @Test
     void rejectsInvalidKey() {
         assertThrows(NullPointerException.class, () -> Sm4Utils.encryptEcbPadding(new byte[1], null));
         assertThrows(IllegalArgumentException.class, () -> Sm4Utils.encryptEcbPadding(new byte[1], new byte[8]));

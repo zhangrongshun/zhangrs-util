@@ -9,7 +9,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.file.Files;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.stream.Stream;
@@ -40,6 +42,29 @@ public class ExtFiles {
                 IOUtils.closeQuietly(reader);
             }
         }
+    }
+
+    /**
+     * 读取整个文件为字符串（Java 11 {@code Files.readString} 的 Java 8 兼容实现）。
+     * 文件内容一次性载入内存，适合小文件。
+     */
+    public static String readString(Path path, Charset cs) throws IOException {
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(cs, "cs");
+        return new String(Files.readAllBytes(path), cs);
+    }
+
+    /**
+     * 把字符串写入文件（Java 11 {@code Files.writeString} 的 Java 8 兼容实现）。
+     * options 为空时默认 CREATE + TRUNCATE_EXISTING + WRITE。
+     *
+     * @return 入参 path
+     */
+    public static Path writeString(Path path, CharSequence content, Charset cs, OpenOption... options) throws IOException {
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(cs, "cs");
+        return Files.write(path, content.toString().getBytes(cs), options);
     }
 
 }

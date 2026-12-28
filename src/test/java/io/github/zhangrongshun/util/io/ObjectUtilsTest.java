@@ -9,6 +9,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ObjectUtilsTest {
 
@@ -35,5 +36,23 @@ class ObjectUtilsTest {
         Object value = "x";
         String casted = ObjectUtils.uncheckedCast(value);
         assertEquals("x", casted);
+    }
+
+    @Test
+    void serializeDeserializeRoundTrip() throws IOException {
+        byte[] bytes = ObjectUtils.serialize("hello, 对象");
+        assertEquals("hello, 对象", ObjectUtils.deserialize(bytes));
+
+        ArrayList<String> list = new ArrayList<>(Arrays.asList("a", "b"));
+        byte[] listBytes = ObjectUtils.serialize(list);
+        assertEquals(list, ObjectUtils.deserialize(listBytes));
+
+        assertNull(ObjectUtils.serialize(null));
+        assertNull(ObjectUtils.deserialize(null));
+    }
+
+    @Test
+    void deserializeRejectsCorruptData() {
+        assertThrows(IOException.class, () -> ObjectUtils.deserialize(new byte[]{1, 2, 3}));
     }
 }
