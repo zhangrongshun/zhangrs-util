@@ -40,7 +40,7 @@ public enum LongRadixConverter {
     private static final int BYTE_TO_CHAR_MASK = 0xFF;
     private static final int NO_FIXED_LENGTH = -1;
 
-    private static final boolean compactStrings;
+    private static boolean compactStrings;
 
     static {
         boolean flag = false;
@@ -50,6 +50,25 @@ public enum LongRadixConverter {
         } catch (NoSuchFieldException ignored) {
         }
         compactStrings = flag;
+    }
+
+    /**
+     * 测试专用：当前是否走 compact strings（{@code String.value} 为 {@code byte[]}，JDK 9+）路径。
+     *
+     * @return true 表示 {@link #toString(long, int)} 走 {@code toString1}
+     */
+    static boolean isCompactStrings() {
+        return compactStrings;
+    }
+
+    /**
+     * 测试专用：覆盖 compact strings 探测结果，用于在单一 JDK 上同时验证
+     * {@code toString1}（compact，JDK 9+）与 {@code toString2}（char[]，JDK 8）两条实现路径。
+     *
+     * @param value 是否走 compact strings 路径
+     */
+    static void setCompactStringsForTest(boolean value) {
+        compactStrings = value;
     }
 
     private final int radix;

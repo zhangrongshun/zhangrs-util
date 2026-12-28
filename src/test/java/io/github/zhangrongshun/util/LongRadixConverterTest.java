@@ -2,6 +2,8 @@ package io.github.zhangrongshun.util;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -136,5 +138,41 @@ class LongRadixConverterTest {
         assertEquals("000a", LongRadixConverter.BASE62_LOWERCASE_PRIORITY.toString(10, 4));
         // 负数定长补零在负号之后
         assertEquals("-000a", LongRadixConverter.BASE62_LOWERCASE_PRIORITY.toString(-10, 5));
+    }
+
+    /**
+     * 强制切换 compact strings 探测结果，验证 {@code toString1}（JDK 9+，byte[]）与
+     * {@code toString2}（JDK 8，char[]）两条实现路径输出完全一致。
+     * 在单一 JDK 上即可同时覆盖两条路径。
+     */
+    @Test
+    void bothImplementationsProduceIdenticalOutput() {
+        boolean original = LongRadixConverter.isCompactStrings();
+        try {
+            Map<String, String> compactPath = collect(true);    // toString1
+            Map<String, String> nonCompactPath = collect(false); // toString2
+            assertEquals(nonCompactPath, compactPath);
+            assertTrue(compactPath.size() > 1000, "样本量不足: " + compactPath.size());
+        } finally {
+            LongRadixConverter.setCompactStringsForTest(original);
+        }
+    }
+
+    private static Map<String, String> collect(boolean compact) {
+        LongRadixConverter.setCompactStringsForTest(compact);
+        Map<String, String> map = new LinkedHashMap<>();
+        Random random = new Random(123);
+        for (LongRadixConverter converter : LongRadixConverter.values()) {
+            for (long v : EDGE_VALUES) {
+                map.put(converter + "/" + v, converter.toString(v));
+                map.put(converter + "/" + v + "/6", converter.toString(v, 6));
+                map.put(converter + "/" + v + "/1", converter.toString(v, 1));
+            }
+            for (int i = 0; i < 500; i++) {
+                long v = random.nextLong();
+                map.put(converter + "/" + v, converter.toString(v));
+            }
+        }
+        return map;
     }
 }

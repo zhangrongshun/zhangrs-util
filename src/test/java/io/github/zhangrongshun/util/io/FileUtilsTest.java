@@ -41,4 +41,12 @@ class FileUtilsTest {
         assertThrows(IOException.class, () -> FileUtils.customizedLineIterator(file, StandardCharsets.UTF_8, ""));
         assertThrows(IOException.class, () -> FileUtils.customizedLineIterator(file, StandardCharsets.UTF_8, null));
     }
+
+    @Test
+    void customizedLineIteratorRejectsMissingFile() {
+        // 覆盖 catch 路径：打开失败时关闭流并重抛
+        File missing = new File("no-such-file-" + System.nanoTime() + ".dat");
+        assertThrows(java.nio.file.NoSuchFileException.class,
+                () -> FileUtils.customizedLineIterator(missing, StandardCharsets.UTF_8, "\n"));
+    }
 }

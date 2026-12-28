@@ -69,4 +69,23 @@ class RateLimiterWrapperTest {
         RateLimiterWrapper limiter = RateLimiterWrapper.builder().permitsPerSecond(10).build();
         assertEquals("Rate: 10.00 permits/second", limiter.getStatus());
     }
+
+    @Test
+    void builderSupportsWarmup() {
+        RateLimiterWrapper limiter = RateLimiterWrapper.builder()
+                .permitsPerSecond(100)
+                .warmupPeriod(java.time.Duration.ofSeconds(5))
+                .build();
+        assertEquals(100.0, limiter.getPermitsPerSecond());
+        // 预热模式下桶初始为满，首个许可立即可用
+        assertTrue(limiter.tryAcquire(java.time.Duration.ofSeconds(30)));
+    }
+
+    @Test
+    void acquireAndTryAcquireVariants() {
+        RateLimiterWrapper limiter = RateLimiterWrapper.builder().permitsPerSecond(1_000_000).build();
+        limiter.acquire(2);
+        assertTrue(limiter.tryAcquire());
+        assertTrue(limiter.tryAcquire(3));
+    }
 }
