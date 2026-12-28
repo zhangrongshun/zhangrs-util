@@ -7,7 +7,10 @@ package io.github.zhangrongshun.util;
  * radix ≤ 36 时与 JDK {@link Long#toString(long, int)} / {@link Long#parseLong(String, int)} 完全兼容；
  * radix &gt; 36 时 a-z、A-Z 均有效（A-Z 表示 36-61，与 36 进制以下的大写语义不同）。</p>
  */
-public class DigitUtils {
+public final class DigitUtils {
+
+    private DigitUtils() {
+    }
 
     private static final int MIN_RADIX = 2;
     private static final int MAX_RADIX = 62;
@@ -16,6 +19,9 @@ public class DigitUtils {
     /**
      * long 转指定进制字符串（负数带 '-' 前缀）。
      *
+     * @param l     数值
+     * @param radix 进制，2~62
+     * @return 进制字符串
      * @throws IllegalArgumentException radix 不在 [2, 62] 范围内
      */
     public static String toString(long l, int radix) {
@@ -46,6 +52,9 @@ public class DigitUtils {
     /**
      * 指定进制字符串转 long，与 {@link #toString(long, int)} 互逆。
      *
+     * @param s     进制字符串
+     * @param radix 进制，2~62
+     * @return 解析出的 long 值
      * @throws NumberFormatException 字符串为 null/空、含非法字符或超出 long 范围时抛出
      */
     public static long parseLong(String s, int radix) {

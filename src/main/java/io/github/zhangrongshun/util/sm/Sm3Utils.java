@@ -11,8 +11,14 @@ import java.util.Objects;
  */
 public class Sm3Utils extends SmBase {
 
+    private Sm3Utils() {
+    }
+
     /**
      * 计算 SM3 摘要（32 字节）。
+     *
+     * @param data 输入数据
+     * @return 32 字节摘要
      */
     public static byte[] hash(byte[] data) {
         Objects.requireNonNull(data, "data");
@@ -25,6 +31,10 @@ public class Sm3Utils extends SmBase {
 
     /**
      * 计算 HMAC-SM3（32 字节）。
+     *
+     * @param key  密钥
+     * @param data 输入数据
+     * @return 32 字节 MAC
      */
     public static byte[] hmac(byte[] key, byte[] data) {
         Objects.requireNonNull(key, "key");

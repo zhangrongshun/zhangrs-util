@@ -46,8 +46,9 @@ class ByteSizeUtilsTest {
         assertEquals(0, ByteSizeUtils.parse("0"));
         assertEquals(10, ByteSizeUtils.parse("10"));
         assertEquals(-10, ByteSizeUtils.parse("-10"));
-        assertEquals(102, ByteSizeUtils.parse("100.4"));
-        assertEquals(101, ByteSizeUtils.parse("100.4 ")); // HALF_UP: 100.4 → 100
+        assertEquals(100, ByteSizeUtils.parse("100.4"));  // HALF_UP: 100.4 → 100
+        assertEquals(100, ByteSizeUtils.parse("100.4 "));  // 尾随空格被忽略
+        assertEquals(101, ByteSizeUtils.parse("100.5"));   // HALF_UP: 100.5 → 101
     }
 
     @Test

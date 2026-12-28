@@ -26,6 +26,8 @@ public class RateLimitInputStream extends FilterInputStream {
     private long bytesRead;
 
     /**
+     * 构造限速输入流（令牌桶容量为 1 秒配额）。
+     *
      * @param in               被包装的输入流
      * @param maxBytesPerSecond 每秒最大字节数，必须为正
      */
@@ -86,6 +88,8 @@ public class RateLimitInputStream extends FilterInputStream {
 
     /**
      * 每秒最大字节数限制。
+     *
+     * @return 每秒最大字节数
      */
     public long getMaxBytesPerSecond() {
         return bucket.getTokensPerSecond();
@@ -93,6 +97,8 @@ public class RateLimitInputStream extends FilterInputStream {
 
     /**
      * 已读取的总字节数（含 skip 的字节数）。
+     *
+     * @return 已读取字节数
      */
     public long getBytesRead() {
         return bytesRead;

@@ -15,15 +15,23 @@ import java.util.Objects;
  */
 public class Sm4Utils extends SmBase {
 
+    /** SM4 算法名。 */
     public static final String ALGORITHM_NAME = "SM4";
+    /** SM4/ECB/PKCS7Padding 变换名。 */
     public static final String ALGORITHM_NAME_ECB_PADDING = "SM4/ECB/PKCS7Padding";
+    /** SM4/CBC/PKCS7Padding 变换名。 */
     public static final String ALGORITHM_NAME_CBC_PADDING = "SM4/CBC/PKCS7Padding";
 
     private static final int BLOCK_SIZE = 16;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    private Sm4Utils() {
+    }
+
     /**
      * 生成随机 SM4 密钥（16 字节）。
+     *
+     * @return 16 字节随机密钥
      */
     public static byte[] generateKey() {
         byte[] key = new byte[BLOCK_SIZE];
@@ -51,6 +59,11 @@ public class Sm4Utils extends SmBase {
 
     /**
      * SM4/ECB/PKCS7Padding 加密。
+     *
+     * @param data 明文
+     * @param key  16 字节密钥
+     * @return 密文
+     * @throws GeneralSecurityException 加密失败时抛出
      */
     public static byte[] encryptEcbPadding(byte[] data, byte[] key) throws GeneralSecurityException {
         Objects.requireNonNull(data, "data");
@@ -61,6 +74,11 @@ public class Sm4Utils extends SmBase {
 
     /**
      * SM4/ECB/PKCS7Padding 解密。
+     *
+     * @param cipherText 密文
+     * @param key        16 字节密钥
+     * @return 明文
+     * @throws GeneralSecurityException 解密失败时抛出
      */
     public static byte[] decryptEcbPadding(byte[] cipherText, byte[] key) throws GeneralSecurityException {
         Objects.requireNonNull(cipherText, "cipherText");
@@ -71,6 +89,11 @@ public class Sm4Utils extends SmBase {
 
     /**
      * SM4/CBC/PKCS7Padding 加密：随机生成 IV 并前置到密文，输出格式为 IV(16 字节) + 密文。
+     *
+     * @param data 明文
+     * @param key  16 字节密钥
+     * @return IV + 密文
+     * @throws GeneralSecurityException 加密失败时抛出
      */
     public static byte[] encryptCbcPadding(byte[] data, byte[] key) throws GeneralSecurityException {
         Objects.requireNonNull(data, "data");
@@ -86,6 +109,11 @@ public class Sm4Utils extends SmBase {
 
     /**
      * SM4/CBC/PKCS7Padding 解密，入参为 {@link #encryptCbcPadding(byte[], byte[])} 输出的 IV + 密文。
+     *
+     * @param ivAndCipherText IV + 密文
+     * @param key             16 字节密钥
+     * @return 明文
+     * @throws GeneralSecurityException 解密失败时抛出
      */
     public static byte[] decryptCbcPadding(byte[] ivAndCipherText, byte[] key) throws GeneralSecurityException {
         Objects.requireNonNull(ivAndCipherText, "ivAndCipherText");

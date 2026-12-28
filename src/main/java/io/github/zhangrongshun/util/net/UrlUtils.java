@@ -26,6 +26,7 @@ public final class UrlUtils {
      * 如 "a&amp;b=1" 解析为 a=[""], b=["1"]。</p>
      *
      * @param query 不含 '?' 的 query 字符串；null 或空返回空 Map
+     * @return 多值参数 Map（LinkedHashMap，保持首次出现顺序）
      */
     public static Map<String, List<String>> parseQuery(String query) {
         if (query == null || query.isEmpty()) {
@@ -71,6 +72,10 @@ public final class UrlUtils {
 
     /**
      * 把参数追加到 URL：URL 已有 query 用 {@code '&'} 拼接，否则用 {@code '?'} 起始；params 为空时返回原 URL。
+     *
+     * @param url    URL
+     * @param params 追加参数
+     * @return 追加后的 URL
      */
     public static String appendQuery(String url, Map<String, ?> params) {
         Objects.requireNonNull(url, "url");
@@ -83,6 +88,9 @@ public final class UrlUtils {
 
     /**
      * x-www-form-urlencoded 编码（UTF-8）：空格编码为 '+'；入参为 null 时返回 null。
+     *
+     * @param s 待编码字符串
+     * @return 编码结果
      */
     public static String urlEncode(String s) {
         if (s == null) {
@@ -97,6 +105,9 @@ public final class UrlUtils {
 
     /**
      * x-www-form-urlencoded 解码（UTF-8）：'+' 解码为空格；入参为 null 时返回 null。
+     *
+     * @param s 待解码字符串
+     * @return 解码结果
      */
     public static String urlDecode(String s) {
         if (s == null) {

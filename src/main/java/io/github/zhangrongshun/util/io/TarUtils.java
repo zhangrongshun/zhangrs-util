@@ -23,7 +23,10 @@ import java.util.Objects;
  *
  * <p>条目名统一为 POSIX 风格路径（'/' 分隔），避免 Windows 反斜杠进入归档。</p>
  */
-public class TarUtils {
+public final class TarUtils {
+
+    private TarUtils() {
+    }
 
     /**
      * 把 workPath 下的多个文件/目录打包到 dest。

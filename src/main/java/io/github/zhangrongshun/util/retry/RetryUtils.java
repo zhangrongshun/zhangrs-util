@@ -19,6 +19,7 @@ public final class RetryUtils {
     /**
      * 重试执行动作，失败（抛出 RuntimeException）时按指数退避重试。
      *
+     * @param <T>                动作返回值类型
      * @param maxAttempts         最大尝试次数（含首次），必须 ≥ 1
      * @param initialDelayMillis  首次重试前等待的毫秒数，后续逐次翻倍；0 表示不等待
      * @param action              要执行的动作

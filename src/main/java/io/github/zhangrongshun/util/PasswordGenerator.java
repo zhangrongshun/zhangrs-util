@@ -8,7 +8,10 @@ import java.security.SecureRandom;
  * <p>策略：{@link SecureRandom} 随机；首字符为字母；至少包含一个小写、一个大写、
  * 一个数字、一个特殊字符；相邻字符不重复。可选排除易混淆字符（i l o I O 0 1）。</p>
  */
-public class PasswordGenerator {
+public final class PasswordGenerator {
+
+    private PasswordGenerator() {
+    }
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String LOWERCASE_CHARACTERS = "abcdefghijklmnopqrstuvwxyz";
@@ -30,6 +33,7 @@ public class PasswordGenerator {
      * 生成指定长度的密码字符串（字符集含易混淆字符）。
      *
      * @param length 密码长度，必须至少为 4
+     * @return 密码字符串
      * @throws IllegalArgumentException 长度小于 4 时抛出
      */
     public static String generate(int length) {
@@ -41,6 +45,7 @@ public class PasswordGenerator {
      *
      * @param length                  密码长度，必须至少为 4
      * @param excludeConfusableCharacters true 时排除易混淆字符 i l o I O 0 1
+     * @return 密码字符串
      * @throws IllegalArgumentException 长度小于 4 时抛出
      */
     public static String generate(int length, boolean excludeConfusableCharacters) {

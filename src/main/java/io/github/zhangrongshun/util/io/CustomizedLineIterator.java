@@ -31,6 +31,8 @@ public class CustomizedLineIterator implements Iterator<String>, Closeable {
     private final StringBuilder lineChars = new StringBuilder();
 
     /**
+     * 构造自定义行分隔符的行迭代器。
+     *
      * @param reader        底层读取器
      * @param lineSeparator 行分隔符，非空
      */

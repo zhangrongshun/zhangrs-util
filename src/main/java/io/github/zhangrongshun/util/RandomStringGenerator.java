@@ -18,6 +18,8 @@ public final class RandomStringGenerator {
     private final Random random;
 
     /**
+     * 构造一个从给定字符集均匀取字符的生成器。
+     *
      * @param alphabet 字符集（允许重复字符以提升权重），不能为空
      * @param random   随机源
      */
@@ -33,6 +35,9 @@ public final class RandomStringGenerator {
 
     /**
      * 用 {@link SecureRandom} 从字符集生成字符串。
+     *
+     * @param alphabet 字符集，不能为空
+     * @return 新生成器实例
      */
     public static RandomStringGenerator of(String alphabet) {
         return new RandomStringGenerator(alphabet, new SecureRandom());
@@ -40,6 +45,9 @@ public final class RandomStringGenerator {
 
     /**
      * 用 {@link SecureRandom} 生成随机字母数字串（0-9 a-z A-Z）。
+     *
+     * @param length 长度
+     * @return 随机字符串
      */
     public static String nextAlphanumeric(int length) {
         return of(ALPHANUMERIC).next(length);
@@ -48,6 +56,8 @@ public final class RandomStringGenerator {
     /**
      * 生成 length 个字符的随机字符串。
      *
+     * @param length 长度
+     * @return 随机字符串
      * @throws IllegalArgumentException length 为负时抛出
      */
     public String next(int length) {

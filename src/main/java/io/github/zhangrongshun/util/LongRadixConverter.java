@@ -23,11 +23,17 @@ import java.util.Arrays;
  */
 public enum LongRadixConverter {
 
+    /** 16 进制，小写 a-f。 */
     BASE16_LOWERCASE_PRIORITY(16, CasePriority.LOWERCASE_PRIORITY),
+    /** 16 进制，大写 A-F。 */
     BASE16_UPPERCASE_PRIORITY(16, CasePriority.UPPERCASE_PRIORITY),
+    /** 36 进制，10-35 为小写 a-z。 */
     BASE36_LOWERCASE_PRIORITY(36, CasePriority.LOWERCASE_PRIORITY),
+    /** 36 进制，10-35 为大写 A-Z。 */
     BASE36_UPPERCASE_PRIORITY(36, CasePriority.UPPERCASE_PRIORITY),
+    /** 62 进制，10-35 为小写 a-z、36-61 为大写 A-Z。 */
     BASE62_LOWERCASE_PRIORITY(62, CasePriority.LOWERCASE_PRIORITY),
+    /** 62 进制，10-35 为大写 A-Z、36-61 为小写 a-z。 */
     BASE62_UPPERCASE_PRIORITY(62, CasePriority.UPPERCASE_PRIORITY);
 
     private static final char CASE_MASK = 0x20;
@@ -86,6 +92,9 @@ public enum LongRadixConverter {
 
     /**
      * 不定长转换（负数带 '-' 前缀）。
+     *
+     * @param i 数值
+     * @return 进制字符串
      */
     public String toString(long i) {
         return toString(i, NO_FIXED_LENGTH);
@@ -95,7 +104,9 @@ public enum LongRadixConverter {
      * 定长转换：不足 length 时左侧补 '0'（负数补在负号之后）；超过 length 时保留低位数字
      * （可能丢弃负号与高位数字，调用方需保证长度充足）。
      *
+     * @param l      数值
      * @param length 期望长度；负数表示不定长
+     * @return 进制字符串
      */
     public String toString(long l, int length) {
         if (compactStrings) {

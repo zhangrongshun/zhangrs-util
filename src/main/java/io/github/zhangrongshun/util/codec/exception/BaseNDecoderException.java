@@ -6,6 +6,8 @@ package io.github.zhangrongshun.util.codec.exception;
 public class BaseNDecoderException extends Exception {
 
     /**
+     * 以指定信息构造异常。
+     *
      * @param message 异常信息
      */
     public BaseNDecoderException(String message) {
@@ -13,6 +15,8 @@ public class BaseNDecoderException extends Exception {
     }
 
     /**
+     * 以指定信息与原因构造异常。
+     *
      * @param message 异常信息
      * @param cause   原因
      */

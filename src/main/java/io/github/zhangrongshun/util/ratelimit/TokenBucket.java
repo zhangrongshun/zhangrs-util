@@ -28,6 +28,8 @@ public class TokenBucket {
     private long lastRefillNanos;
 
     /**
+     * 构造令牌桶（初始令牌数为满容量）。
+     *
      * @param capacity        桶容量（可突发的最大令牌数），必须为正
      * @param tokensPerSecond 补充速率（令牌/秒），必须为正
      */
@@ -53,6 +55,7 @@ public class TokenBucket {
     /**
      * 阻塞获取 tokens 个令牌：桶内不足时在调用线程上 sleep 等待补充，直到全部取得。
      *
+     * @param tokens 令牌数量
      * @throws InterruptedException 等待被中断时抛出
      * @throws IllegalArgumentException tokens 为负时抛出
      */
@@ -75,6 +78,8 @@ public class TokenBucket {
     /**
      * 非阻塞获取：桶内足够则取走全部 tokens 并返回 true；不足则不取任何令牌返回 false。
      *
+     * @param tokens 令牌数量
+     * @return 成功获取返回 true
      * @throws IllegalArgumentException tokens 为负时抛出
      */
     public synchronized boolean tryAcquire(long tokens) {
@@ -94,6 +99,8 @@ public class TokenBucket {
 
     /**
      * 当前可用令牌数（先按流逝时间补充再读取）。
+     *
+     * @return 可用令牌数
      */
     public synchronized long available() {
         refill();
@@ -102,6 +109,8 @@ public class TokenBucket {
 
     /**
      * 桶容量。
+     *
+     * @return 桶容量
      */
     public long getCapacity() {
         return capacity;
@@ -109,6 +118,8 @@ public class TokenBucket {
 
     /**
      * 补充速率（令牌/秒）。
+     *
+     * @return 补充速率
      */
     public long getTokensPerSecond() {
         return tokensPerSecond;

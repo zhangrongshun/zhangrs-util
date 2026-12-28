@@ -5,6 +5,9 @@ package io.github.zhangrongshun.util;
  */
 public class JdkVersionUtil {
 
+    private JdkVersionUtil() {
+    }
+
     private static final int MAJOR_VERSION;
 
     static {
@@ -31,6 +34,8 @@ public class JdkVersionUtil {
 
     /**
      * 判断当前 JDK 版本是否为 9 及以上。
+     *
+     * @return JDK 9 及以上返回 true
      */
     public static boolean isJdk9OrLater() {
         return MAJOR_VERSION >= 9;
@@ -38,6 +43,8 @@ public class JdkVersionUtil {
 
     /**
      * 获取当前 JDK 主版本号。
+     *
+     * @return JDK 主版本号（如 8、11、17、25）
      */
     public static int getMajorVersion() {
         return MAJOR_VERSION;

@@ -18,6 +18,8 @@ public class RateLimitOutputStream extends OutputStream {
     private long bytesWritten;
 
     /**
+     * 构造限速输出流（令牌桶容量为 1 秒配额）。
+     *
      * @param delegate          被包装的输出流
      * @param maxBytesPerSecond 每秒最大字节数，必须为正
      */
@@ -78,6 +80,8 @@ public class RateLimitOutputStream extends OutputStream {
 
     /**
      * 每秒最大字节数限制。
+     *
+     * @return 每秒最大字节数
      */
     public long getMaxBytesPerSecond() {
         return bucket.getTokensPerSecond();
@@ -85,6 +89,8 @@ public class RateLimitOutputStream extends OutputStream {
 
     /**
      * 已写入的总字节数。
+     *
+     * @return 已写字节数
      */
     public long getBytesWritten() {
         return bytesWritten;

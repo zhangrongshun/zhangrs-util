@@ -24,6 +24,11 @@ public class RateLimiterWrapper {
         }
     }
 
+    /**
+     * 创建构造器。
+     *
+     * @return 新 Builder 实例
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -32,6 +37,7 @@ public class RateLimiterWrapper {
      * 动态调整速率；速率未变化时不重复调用底层 setRate。
      * 多线程并发更新时串行执行，最终值为最后完成更新的线程所设置的速率。
      *
+     * @param permitsPerSecond 新速率（许可数/秒）
      * @throws IllegalArgumentException 速率非正数时抛出
      */
     public synchronized void updateRate(double permitsPerSecond) {
@@ -46,6 +52,8 @@ public class RateLimiterWrapper {
 
     /**
      * 当前速率（许可数/秒）。
+     *
+     * @return 当前速率
      */
     public double getPermitsPerSecond() {
         return permitsPerSecond;
@@ -60,6 +68,8 @@ public class RateLimiterWrapper {
 
     /**
      * 阻塞获取指定数量许可。
+     *
+     * @param permits 许可数量
      */
     public void acquire(int permits) {
         rateLimiter.acquire(permits);
@@ -67,6 +77,8 @@ public class RateLimiterWrapper {
 
     /**
      * 立即尝试获取 1 个许可。
+     *
+     * @return 成功返回 true
      */
     public boolean tryAcquire() {
         return rateLimiter.tryAcquire();
@@ -74,6 +86,9 @@ public class RateLimiterWrapper {
 
     /**
      * 立即尝试获取指定数量许可。
+     *
+     * @param permits 许可数量
+     * @return 成功返回 true
      */
     public boolean tryAcquire(int permits) {
         return rateLimiter.tryAcquire(permits);
@@ -81,6 +96,9 @@ public class RateLimiterWrapper {
 
     /**
      * 在超时时间内尝试获取 1 个许可。
+     *
+     * @param timeout 超时时长
+     * @return 成功返回 true
      */
     public boolean tryAcquire(Duration timeout) {
         return rateLimiter.tryAcquire(timeout);
@@ -88,6 +106,10 @@ public class RateLimiterWrapper {
 
     /**
      * 在超时时间内尝试获取指定数量许可。
+     *
+     * @param permits 许可数量
+     * @param timeout 超时时长
+     * @return 成功返回 true
      */
     public boolean tryAcquire(int permits, Duration timeout) {
         return rateLimiter.tryAcquire(permits, timeout);
@@ -95,6 +117,8 @@ public class RateLimiterWrapper {
 
     /**
      * 状态描述。
+     *
+     * @return 可读的状态字符串
      */
     public String getStatus() {
         return String.format("Rate: %.2f permits/second", getPermitsPerSecond());
@@ -113,6 +137,9 @@ public class RateLimiterWrapper {
 
         /**
          * 目标速率（许可数/秒），必须为正。
+         *
+         * @param permitsPerSecond 目标速率
+         * @return this
          */
         public Builder permitsPerSecond(double permitsPerSecond) {
             if (permitsPerSecond <= 0) {
@@ -124,12 +151,20 @@ public class RateLimiterWrapper {
 
         /**
          * 预热时长（预热模式下速率从 0 线性上升到目标值）。
+         *
+         * @param warmupPeriod 预热时长
+         * @return this
          */
         public Builder warmupPeriod(Duration warmupPeriod) {
             this.warmupPeriod = warmupPeriod;
             return this;
         }
 
+        /**
+         * 构造实例。
+         *
+         * @return 新 RateLimiterWrapper
+         */
         public RateLimiterWrapper build() {
             if (permitsPerSecond <= 0) {
                 throw new IllegalArgumentException("permitsPerSecond must be set and positive");

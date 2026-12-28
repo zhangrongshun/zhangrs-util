@@ -47,6 +47,8 @@ public class SnowflakeIdGenerator {
     }
 
     /**
+     * 使用自定义纪元与系统时钟构造。
+     *
      * @param machineId 机器 ID，0~1023
      * @param epoch      纪元（毫秒，通常为常量如 2020-01-01T00:00:00Z），必须为非负且不晚于当前时间
      */
@@ -69,6 +71,7 @@ public class SnowflakeIdGenerator {
     /**
      * 生成下一个 ID。
      *
+     * @return 64 位雪花 ID
      * @throws IllegalStateException 同一毫秒内序列号溢出、时钟回拨或时间戳超出 41 位时抛出
      */
     public synchronized long nextId() {
@@ -96,6 +99,8 @@ public class SnowflakeIdGenerator {
 
     /**
      * 机器 ID。
+     *
+     * @return 机器 ID
      */
     public long getMachineId() {
         return machineId;
@@ -103,6 +108,8 @@ public class SnowflakeIdGenerator {
 
     /**
      * 纪元（毫秒）。
+     *
+     * @return 纪元毫秒数
      */
     public long getEpoch() {
         return epoch;
