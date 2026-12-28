@@ -20,6 +20,7 @@
 | `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
 | `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
+| `io.github.zhangrongshun.util.math` | `BitUtils` | 位运算：位域抽取/区间置清/popcount/循环移位/位反转/字节序翻转（位 0 为最低位） |
 | `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加与 URL 级助手 `extractQuery`/`stripQuery`/`parseUrlQuery`（x-www-form-urlencoded，UTF-8） |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
@@ -27,6 +28,8 @@
 | `io.github.zhangrongshun.util.id` | `SnowflakeIdGenerator` | 雪花算法 ID 生成器（41 位时间戳 + 10 位机器 ID + 12 位序列号，时钟可注入，`parts(long)` 解析各组成部分） |
 | `io.github.zhangrongshun.util.retry` | `RetryUtils` | 指数退避重试执行（可注入等待策略便于测试） |
 | `io.github.zhangrongshun.util.sm` | `Sm3Utils` / `Sm4Utils` | 国密 SM3 摘要、HMAC-SM3、SM4 ECB/CBC（BouncyCastle，支持随机密钥生成） |
+| `io.github.zhangrongshun.util.time` | `TimeUtils` | epoch ↔ ISO-8601 互转、人类可读时长（中文单位） |
+| `io.github.zhangrongshun.util.resilience` | `CircuitBreaker` | 三态熔断器 CLOSED/OPEN/HALF_OPEN（可注入时钟，保护重试/调用） |
 
 ## 快速上手
 
@@ -191,6 +194,29 @@ String safe = PasswordGenerator.generate(12, true); // 排除 i l o I O 0 1
 String id = RandomStringGenerator.nextAlphanumeric(8);   // "aZ3kP9xQ"
 String hex = RandomStringGenerator.of("0123456789abcdef").next(16);
 RandomStringGenerator seeded = new RandomStringGenerator("01", new Random(42)); // 可重现输出
+```
+
+### 位运算 / 时长 / 熔断器
+
+```java
+// 位运算：位 0 为最低位；extract 适合解析雪花 ID 这类位字段布局
+long id = (3L << 22) | (2L << 12) | 1L;
+long sequence = BitUtils.extract(id, 0, 12);   // 1
+long machine  = BitUtils.extract(id, 12, 10);  // 2
+long ts       = BitUtils.extract(id, 22, 41);  // 3
+long swapped  = BitUtils.endianSwap(0x01020304); // 0x04030201
+
+// 时长：人类可读 + ISO-8601 互转
+String human = TimeUtils.humanizeDuration(Duration.ofSeconds(3661)); // "1小时 1分 1秒"
+String iso   = TimeUtils.formatMillis(1234567890123L);               // "2009-02-13T23:31:30.123Z"
+long back    = TimeUtils.parseInstant(iso);
+
+// 熔断器：连续失败熔断，熔断时长后试探，成功复位
+CircuitBreaker breaker = CircuitBreaker.builder()
+        .failureThreshold(5)
+        .openDuration(Duration.ofSeconds(30))
+        .build();
+String result = breaker.execute(() -> externalCall());
 ```
 
 ## 构建

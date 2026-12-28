@@ -14,6 +14,9 @@
 - 编解码：`Base58Coder`（Bitcoin 字母表，保留前导零字节，拒绝易混淆字符 0 O I l）
 - URL：`UrlUtils.extractQuery` / `stripQuery` / `parseUrlQuery`（URL 级 query 提取/剥离/解析助手）
 - 工程化：JaCoCo `check` 覆盖率熔断（BUNDLE 行/分支 ≥ 90%，低于阈值时构建失败，防止覆盖率静默回退）
+- 数学：`BitUtils`（位运算：位域抽取、区间置 1/清 0、区间 popcount、循环移位、位反转、字节序翻转；位 0 为最低位）
+- 时间：`TimeUtils`（epoch ↔ ISO-8601 互转、人类可读时长 `humanizeDuration`，中文单位且省略零值部分）
+- 弹性：`CircuitBreaker`（三态熔断器 CLOSED → OPEN → HALF_OPEN，可注入纳秒时钟以便确定性测试；`execute(Callable)` 受熔断保护执行）
 
 ### Changed
 
@@ -34,7 +37,8 @@
 - `RateLimiterWrapperTest`：预热模式（`warmupPeriod`）与 `acquire(int)`/`tryAcquire()`/`tryAcquire(int)` 变体
 - `RetryUtilsTest`：默认 sleeper 正常退避路径
 - 新增 `Base58CoderTest`（已知向量、前导零保留、随机往返、非法/易混淆字符拒绝）、`UrlUtilsTest` URL 级助手
-- 覆盖率：行 87.8% → 95.5%，指令 95.5%，分支 88.1% → 93.4%（146 → 172 个测试）
+- 新增 `BitUtilsTest`（位域/区间/popcount/循环移位/字节序翻转/越界校验）、`TimeUtilsTest`（ISO-8601 往返、零值省略、负数、大时长不溢出）、`CircuitBreakerTest`（三态迁移、`execute` 受检/运行时异常、构造器校验）
+- 覆盖率：行 87.8% → 96.2%，指令 96.2%，分支 88.1% → 94.2%（146 → 216 个测试）
 
 ## [1.0.0] - 2026-12-28
 
