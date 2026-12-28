@@ -20,6 +20,8 @@
 ### Fixed
 
 - `RetryUtils`：修正类 Javadoc 的中断语义描述（等待被中断时应立即终止重试并恢复中断标记，而非抛出"最后一次失败的原因"）；该行为本身正确，仅文档不符
+- `NumberUtils.convert`：`radixTo` 未校验，非法目标进制会静默回退为 10 进制（`BigInteger.toString(int)` 的行为）；现对 `radixFrom`/`radixTo` 均做前置校验
+- README：修正 `LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100L, 4)` 示例值（`"001C"` → `"001c"`，36~61 位按枚举语义为小写）
 
 ### Tests
 

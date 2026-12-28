@@ -132,7 +132,7 @@ class LongRadixConverterTest {
     @Test
     void base62FixedLengthPadding() {
         // 62 进制：自然长度 + 补零 + 定长
-        assertEquals("001C", LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100, 4));
+        assertEquals("001c", LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100, 4));
         assertEquals("000a", LongRadixConverter.BASE62_LOWERCASE_PRIORITY.toString(10, 4));
         // 负数定长补零在负号之后
         assertEquals("-000a", LongRadixConverter.BASE62_LOWERCASE_PRIORITY.toString(-10, 5));

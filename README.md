@@ -42,7 +42,7 @@ DigitUtils.parseLong("ff", 16);                               // 255
 
 // 定长输出（枚举实例）
 LongRadixConverter.BASE36_UPPERCASE_PRIORITY.toString(100L, 8);   // "0000002S"
-LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100L, 4);   // "001C"
+LongRadixConverter.BASE62_UPPERCASE_PRIORITY.toString(100L, 4);   // "001c"
 ```
 
 ### 十六进制编解码

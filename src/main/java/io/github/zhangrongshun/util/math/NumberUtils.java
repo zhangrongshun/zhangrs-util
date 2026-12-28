@@ -25,7 +25,9 @@ public final class NumberUtils {
      * @throws NumberFormatException    字符串与源进制不匹配时抛出
      */
     public static String convert(String string, int radixFrom, int radixTo) {
-        return toBigInteger(string, radixFrom).toString(radixTo);
+        checkRadix(radixFrom);
+        checkRadix(radixTo);
+        return new BigInteger(string, radixFrom).toString(radixTo);
     }
 
     /**

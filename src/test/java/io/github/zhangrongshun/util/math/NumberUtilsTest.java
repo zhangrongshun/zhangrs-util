@@ -36,8 +36,8 @@ class NumberUtilsTest {
         assertThrows(IllegalArgumentException.class, () -> NumberUtils.convert("10", 10, 0));
         assertThrows(IllegalArgumentException.class, () -> NumberUtils.convert("10", 10, 37));
         assertThrows(IllegalArgumentException.class, () -> NumberUtils.convert("10", 37, 10));
-        assertThrows(IllegalArgumentException.class, () -> NumberUtils.toBigInteger("10", 2));
-        assertThrows(IllegalArgumentException.class, () -> NumberUtils.toString(BigInteger.TEN, 2));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.toBigInteger("10", 0));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.toString(BigInteger.TEN, 37));
     }
 
     @Test
