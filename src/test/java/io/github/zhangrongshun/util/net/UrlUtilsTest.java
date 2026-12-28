@@ -97,4 +97,34 @@ class UrlUtilsTest {
         assertNull(UrlUtils.urlDecode(null));
         assertNull(UrlUtils.urlEncode(null));
     }
+
+    @Test
+    void extractQueryReturnsPartWithoutQuestionMark() {
+        assertEquals("a=1&b=2", UrlUtils.extractQuery("http://x/y?a=1&b=2"));
+        assertEquals("", UrlUtils.extractQuery("http://x/y"));
+        assertEquals("", UrlUtils.extractQuery("http://x/y?"));
+        assertEquals("", UrlUtils.extractQuery(null));
+    }
+
+    @Test
+    void stripQueryRemovesQueryPart() {
+        assertEquals("http://x/y", UrlUtils.stripQuery("http://x/y?a=1&b=2"));
+        assertEquals("http://x/y", UrlUtils.stripQuery("http://x/y"));
+        assertNull(UrlUtils.stripQuery(null));
+        // 与 buildQuery/appendQuery 组合可还原完整 URL
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("q", "中文");
+        String withQuery = UrlUtils.appendQuery("http://x/y", params);
+        assertEquals("http://x/y", UrlUtils.stripQuery(withQuery));
+        assertEquals("q=%E4%B8%AD%E6%96%87", UrlUtils.extractQuery(withQuery));
+    }
+
+    @Test
+    void parseUrlQueryParsesFullUrl() {
+        Map<String, java.util.List<String>> parsed = UrlUtils.parseUrlQuery("http://x/y?a=1&b=2&a=3");
+        assertEquals(Arrays.asList("1", "3"), parsed.get("a"));
+        assertEquals(Arrays.asList("2"), parsed.get("b"));
+        assertTrue(UrlUtils.parseUrlQuery("http://x/y").isEmpty());
+        assertTrue(UrlUtils.parseUrlQuery(null).isEmpty());
+    }
 }

@@ -11,6 +11,9 @@
 - 重试：`RetryUtils.executeChecked(...)`（重试可抛出受检异常的动作，与 `execute` 的 `RuntimeException` 语义互补）
 - 数学：`NumberUtils.toBigInteger(String, int)` / `NumberUtils.toString(BigInteger, int)`，并补充 2~36 进制参数校验
 - ID：`SnowflakeIdGenerator.parts(long)` 解析雪花 ID 的组成部分（时间戳 / 机器 ID / 序列号）
+- 编解码：`Base58Coder`（Bitcoin 字母表，保留前导零字节，拒绝易混淆字符 0 O I l）
+- URL：`UrlUtils.extractQuery` / `stripQuery` / `parseUrlQuery`（URL 级 query 提取/剥离/解析助手）
+- 工程化：JaCoCo `check` 覆盖率熔断（BUNDLE 行/分支 ≥ 90%，低于阈值时构建失败，防止覆盖率静默回退）
 
 ### Changed
 
@@ -29,7 +32,9 @@
 - `LongRadixConverterTest`：定长补零/截断与边界值回归，并新增**双实现路径等价性**测试——通过包级测试钩子强制切换 `compactStrings`，在单一 JDK 上同时验证 `toString1`（JDK 9+，`byte[]`）与 `toString2`（JDK 8，`char[]`）两条实现
 - `FileUtilsTest`：文件不存在时关闭流并重抛的路径
 - `RateLimiterWrapperTest`：预热模式（`warmupPeriod`）与 `acquire(int)`/`tryAcquire()`/`tryAcquire(int)` 变体
-- 覆盖率：行 87.8% → 91.0%，分支 88.1% → 89.3%（146 → 167 个测试）
+- `RetryUtilsTest`：默认 sleeper 正常退避路径
+- 新增 `Base58CoderTest`（已知向量、前导零保留、随机往返、非法/易混淆字符拒绝）、`UrlUtilsTest` URL 级助手
+- 覆盖率：行 87.8% → 95.5%，指令 95.5%，分支 88.1% → 93.4%（146 → 172 个测试）
 
 ## [1.0.0] - 2026-12-28
 

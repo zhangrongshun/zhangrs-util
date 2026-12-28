@@ -14,12 +14,13 @@
 | `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
 | `io.github.zhangrongshun.util.codec` | `HexUtils` | 十六进制编解码（位对齐语义，保留前导零字节，小写/大写两种字母表） |
+| `io.github.zhangrongshun.util.codec` | `Base58Coder` | Base58 编解码（Bitcoin 字母表，保留前导零字节，非法字符/易混淆字符 0 O I l 拒绝） |
 | `io.github.zhangrongshun.util.format` | `ByteSizeUtils` | 字节大小格式化/解析（1024 进制，支持 KB/KiB/K 等后缀） |
 | `io.github.zhangrongshun.util.io` | `CustomizedLineIterator` / `FileUtils` / `ExtFiles` | 自定义行分隔符的逐行读取（迭代器 / Stream），`readString`/`writeString`（Java 11 API 的 Java 8 兼容版） |
 | `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
 | `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
-| `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加（x-www-form-urlencoded，UTF-8） |
+| `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加与 URL 级助手 `extractQuery`/`stripQuery`/`parseUrlQuery`（x-www-form-urlencoded，UTF-8） |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
@@ -56,6 +57,17 @@ byte[] raw = HexUtils.decode("000F");                    // {0x00, 0x0F}
 // 字节大小格式化/解析
 String human = ByteSizeUtils.format(1536);   // "1.5 KB"
 long bytes = ByteSizeUtils.parse("2G");      // 2147483648
+```
+
+### Base58 编解码
+
+```java
+// Bitcoin 字母表（去掉易混淆的 0 O I l）；保留前导零字节，每个前导 0x00 输出一个 '1'
+String enc = Base58Coder.encode("Hello".getBytes(StandardCharsets.UTF_8));
+byte[] raw = Base58Coder.decode(enc);
+
+Base58Coder.encode(new byte[]{0, 0, 1});    // "112"
+Base58Coder.decode("1112");                 // {0x00, 0x00, 0x00, 0x01}
 ```
 
 ### 自定义行分隔符读取
@@ -163,6 +175,11 @@ Map<String, String> extra = new LinkedHashMap<>();
 extra.put("page", "2");
 String url = UrlUtils.appendQuery("https://example.com/list?kw=中文", extra);
 // https://example.com/list?kw=%E4%B8%AD%E6%96%87&page=2
+
+// URL 级助手
+String query = UrlUtils.extractQuery(url);            // "kw=%E4%B8%AD%E6%96%87&page=2"
+String base = UrlUtils.stripQuery(url);               // "https://example.com/list"
+Map<String, List<String>> fromUrl = UrlUtils.parseUrlQuery(url); // 等价于 parseQuery(extractQuery(url))
 ```
 
 ### 密码与随机字符串

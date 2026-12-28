@@ -119,4 +119,44 @@ public final class UrlUtils {
             throw new AssertionError("UTF-8 not supported", e);
         }
     }
+
+    /**
+     * 提取完整 URL 的 query 部分（不含开头 '?'）。
+     *
+     * <p>URL 无 query 或入参为 null 时返回空字符串（不会返回 null）。</p>
+     *
+     * @param url 完整 URL
+     * @return query 字符串（不含 '?'）；无 query 时为空字符串
+     */
+    public static String extractQuery(String url) {
+        if (url == null) {
+            return "";
+        }
+        int q = url.indexOf('?');
+        return q >= 0 ? url.substring(q + 1) : "";
+    }
+
+    /**
+     * 去掉完整 URL 的 query 部分（含 '?'）。URL 无 query 或入参为 null 时原样返回。
+     *
+     * @param url 完整 URL
+     * @return 不含 query 的 URL（null 入参返回 null）
+     */
+    public static String stripQuery(String url) {
+        if (url == null) {
+            return null;
+        }
+        int q = url.indexOf('?');
+        return q >= 0 ? url.substring(0, q) : url;
+    }
+
+    /**
+     * 解析完整 URL 的 query 参数（自动定位 '?' 之后的部分）。
+     *
+     * @param url 完整 URL；null 返回空 Map
+     * @return 多值参数 Map（保持首次出现顺序）
+     */
+    public static Map<String, List<String>> parseUrlQuery(String url) {
+        return parseQuery(extractQuery(url));
+    }
 }
