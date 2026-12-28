@@ -30,6 +30,10 @@ public class CustomizedLineIterator implements Iterator<String>, Closeable {
     private boolean finished;
     private final StringBuilder lineChars = new StringBuilder();
 
+    /**
+     * @param reader        底层读取器
+     * @param lineSeparator 行分隔符，非空
+     */
     public CustomizedLineIterator(Reader reader, String lineSeparator) {
         Objects.requireNonNull(reader, "reader");
         if (lineSeparator == null || lineSeparator.isEmpty()) {

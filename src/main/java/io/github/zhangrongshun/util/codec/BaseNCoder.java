@@ -66,26 +66,65 @@ public class BaseNCoder {
         }
     }
 
+    /**
+     * 16 进制字符串解码为字节数组；入参为 null 返回 null。
+     *
+     * @param base16Data 16 进制字符串
+     * @return 解码字节数组
+     * @throws BaseNDecoderException 字符串非法（含负号）时抛出
+     */
     public static byte[] decodeBase16(final String base16Data) throws BaseNDecoderException {
         return BASE16.decode(base16Data);
     }
 
+    /**
+     * 字节数组编码为 16 进制数值字符串；入参为 null 返回 null。
+     *
+     * @param binaryData 字节数组
+     * @return 16 进制字符串（前导零字节被丢弃）
+     */
     public static String encodeBase16(final byte[] binaryData) {
         return BASE16.encode(binaryData);
     }
 
+    /**
+     * 36 进制字符串解码为字节数组；入参为 null 返回 null。
+     *
+     * @param base36Data 36 进制字符串
+     * @return 解码字节数组
+     * @throws BaseNDecoderException 字符串非法（含负号）时抛出
+     */
     public static byte[] decodeBase36(final String base36Data) throws BaseNDecoderException {
         return BASE36.decode(base36Data);
     }
 
+    /**
+     * 字节数组编码为 36 进制数值字符串；入参为 null 返回 null。
+     *
+     * @param binaryData 字节数组
+     * @return 36 进制字符串（前导零字节被丢弃）
+     */
     public static String encodeBase36(final byte[] binaryData) {
         return BASE36.encode(binaryData);
     }
 
+    /**
+     * 62 进制字符串解码为字节数组；入参为 null 返回 null。
+     *
+     * @param base62Data 62 进制字符串（0-9 a-z A-Z）
+     * @return 解码字节数组
+     * @throws BaseNDecoderException 字符串非法时抛出
+     */
     public static byte[] decodeBase62(final String base62Data) throws BaseNDecoderException {
         return BASE62.decode(base62Data);
     }
 
+    /**
+     * 字节数组编码为 62 进制数值字符串；入参为 null 返回 null。
+     *
+     * @param binaryData 字节数组
+     * @return 62 进制字符串（前导零字节被丢弃）
+     */
     public static String encodeBase62(final byte[] binaryData) {
         return BASE62.encode(binaryData);
     }
