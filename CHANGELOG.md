@@ -25,7 +25,11 @@
 
 ### Tests
 
-- 新增 `HexUtilsTest`、补充 `RetryUtilsTest`（中断路径、受检异常路径）、`NumberUtilsTest`（进制校验、往返）、`LongRadixConverterTest`（定长补零/截断、边界值）、`SnowflakeIdGeneratorTest`（`parts` 解析）
+- 新增 `HexUtilsTest`、补充 `RetryUtilsTest`（中断路径、受检异常路径）、`NumberUtilsTest`（进制校验、往返）、`SnowflakeIdGeneratorTest`（`parts` 解析）
+- `LongRadixConverterTest`：定长补零/截断与边界值回归，并新增**双实现路径等价性**测试——通过包级测试钩子强制切换 `compactStrings`，在单一 JDK 上同时验证 `toString1`（JDK 9+，`byte[]`）与 `toString2`（JDK 8，`char[]`）两条实现
+- `FileUtilsTest`：文件不存在时关闭流并重抛的路径
+- `RateLimiterWrapperTest`：预热模式（`warmupPeriod`）与 `acquire(int)`/`tryAcquire()`/`tryAcquire(int)` 变体
+- 覆盖率：行 87.8% → 91.0%，分支 88.1% → 89.3%（146 → 167 个测试）
 
 ## [1.0.0] - 2026-12-28
 

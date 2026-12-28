@@ -191,4 +191,22 @@ class RetryUtilsTest {
                 }, sleeper));
         assertEquals("runtime", thrown.getMessage());
     }
+
+    @Test
+    void defaultSleeperBacksOffWhenActionRecovers() {
+        // 默认 sleeper 的正常 sleep 路径（区别于中断路径）
+        long start = System.nanoTime();
+        AtomicInteger calls = new AtomicInteger();
+        String result = RetryUtils.execute(3, 10, () -> {
+            if (calls.incrementAndGet() < 3) {
+                throw new IllegalStateException("fail");
+            }
+            return "recovered";
+        });
+        assertEquals("recovered", result);
+        assertEquals(3, calls.get());
+        long elapsedMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        // 指数退避 10ms + 20ms = 30ms
+        assertTrue(elapsedMs >= 25, "退避未生效, elapsed=" + elapsedMs + "ms");
+    }
 }
