@@ -21,6 +21,8 @@
 - 国密：`Sm4Utils.generateIv()` 与显式 IV 的 `encryptCbcPadding`/`decryptCbcPadding` 重载（确定性场景，纯密文不前置 IV）
 - 加密：`AesUtils`（JDK JCE 标准 AES：ECB/CBC/GCM，128 位认证标签与可选 AAD；显式 IV 纯密文、自动 IV 前置；随机密钥 128/192/256 位与 IV 生成）
 - 加密：`RsaUtils`（JDK JCE 标准 RSA：PKCS#1 v1.5 加解密、SHA256withRSA 签名；密钥 X.509/PKCS#8 编解码、模数读取；建议 ≥2048 位）
+- IO：`GzipUtils`（基于 commons-compress 的 gzip 压缩/解压：内存/流/文件三种入口；压缩级别 -1~9、gzip 头文件名、串联成员解压；流式不关闭调用方流，文件入口包装 `UncheckedIOException`）
+- IO：`ZipUtils`（基于 commons-compress 的 zip 打包/解包：目录递归、目录条目以 '/' 结尾、Zip-Slip 越界防护、`ZipFile` 随机读解压、`UncheckedIOException`）
 
 ### Changed
 
@@ -46,7 +48,9 @@
 - 新增 `Sm2UtilsTest`（加解密 C1C3C2/C1C2C3 往返、随机化、错钥失败、DER/裸签名验证、密钥编解码、空/非 EC 校验）、补充 `Sm3UtilsTest`（字符串/流/文件摘要一致）、`Sm4UtilsTest`（显式 IV 往返与确定性、错误 IV 失败）
 - 新增 `Resilience4jCircuitBreakerTest`（R4j 冒烟：CLOSED→OPEN→熔断拒绝、OPEN→HALF_OPEN→CLOSED 恢复；验证 `resilience4j-circuitbreaker` 依赖在类路径上可用且行为符合预期；移除自研 `CircuitBreakerTest`）
 - 新增 `AesUtilsTest`（ECB/CBC/GCM 往返、显式/自动 IV、AAD 认证失败、篡改检测、256 位守卫、参数校验）、`RsaUtilsTest`（加解密/签名往返、错钥失败、密钥编解码、模数、非 RSA 拒绝）
-- 覆盖率：行 87.8% → 95.5%，指令 95.9%，分支 88.1% → 94.3%（146 → 224 个测试）
+- 新增 `GzipUtilsTest`（字节/流/文件往返、各级别、文件名头、串联成员、调用方流不被关闭、参数校验）
+- 新增 `ZipUtilsTest`（文件+嵌套目录往返、忽略不存在路径、空 paths 拒绝、Zip-Slip/绝对路径拒绝、父目录自动创建）
+- 覆盖率：行 87.8% → 95.5%，指令 95.5%，分支 88.1% → 94.4%（146 → 253 个测试）
 
 ## [1.0.0] - 2026-12-28
 

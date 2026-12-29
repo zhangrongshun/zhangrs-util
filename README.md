@@ -18,6 +18,8 @@
 | `io.github.zhangrongshun.util.format` | `ByteSizeUtils` | 字节大小格式化/解析（1024 进制，支持 KB/KiB/K 等后缀） |
 | `io.github.zhangrongshun.util.io` | `CustomizedLineIterator` / `FileUtils` / `ExtFiles` | 自定义行分隔符的逐行读取（迭代器 / Stream），`readString`/`writeString`（Java 11 API 的 Java 8 兼容版） |
 | `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
+| `io.github.zhangrongshun.util.io` | `GzipUtils` | gzip 压缩/解压（commons-compress），内存/流/文件三种入口，支持文件名头与串联成员、级别 -1~9 |
+| `io.github.zhangrongshun.util.io` | `ZipUtils` | 目录/文件 zip 打包与解包（Zip-Slip 越界防护，目录条目以 '/' 结尾，用 ZipFile 随机读解压） |
 | `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
 | `io.github.zhangrongshun.util.math` | `BitUtils` | 位运算：位域抽取/区间置清/popcount/循环移位/位反转/字节序翻转（位 0 为最低位） |
@@ -169,6 +171,34 @@ byte[] enc = RsaUtils.encrypt(rsa.getPublic(), smallData);   // 明文 ≤ keySi
 byte[] dec = RsaUtils.decrypt(rsa.getPrivate(), enc);
 byte[] sig = RsaUtils.sign(rsa.getPrivate(), data);
 boolean ok = RsaUtils.verify(rsa.getPublic(), data, sig);
+```
+
+### gzip 压缩与解压
+
+```java
+byte[] gz = GzipUtils.compress(data);                        // 内存
+byte[] data = GzipUtils.decompress(gz);
+byte[] gz9 = GzipUtils.compress(data, 9);                    // 级别 -1~9，0 不压缩
+byte[] gzNamed = GzipUtils.compress(data, "report.txt");     // gzip 头写原始文件名
+
+// 流式（不关闭调用方流）
+GzipUtils.compress(in, out, 6);
+GzipUtils.decompress(gzIn, out);
+
+// 文件（IO 错误包装为 UncheckedIOException）
+GzipUtils.compress(new File("a.txt"), new File("a.txt.gz"));
+GzipUtils.decompress(new File("a.txt.gz"), new File("b.txt"));
+byte[] all = GzipUtils.decompressToBytes(new File("a.txt.gz"));
+```
+
+### zip 打包与解包
+
+```java
+// 把 workPath 下的 a.txt、sub 目录打包到 D:\out.zip
+ZipUtils.zip(Paths.get("D:\\data"), Paths.get("D:\\out.zip"), "a.txt", "sub");
+
+// 解包（自动创建目标目录，拒绝越界条目路径）
+ZipUtils.unzip(Paths.get("D:\\out.zip"), Paths.get("D:\\extracted"));
 ```
 
 ### 限速
