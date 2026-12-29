@@ -26,7 +26,7 @@
     <packaging>jar</packaging>
 
     <name>zhangrs-util</name>
-    <description>Java 常用工具集：进制转换、编解码、IO、tar、国密 SM3/SM4、限速</description>
+    <description>Java 常用工具集：进制转换、编解码、IO、tar、国密 SM2/SM3/SM4、标准加密 AES/RSA、限速、弹性（Resilience4j）</description>
 
     <licenses>
         <license>

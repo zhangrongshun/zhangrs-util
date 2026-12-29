@@ -30,6 +30,8 @@
 | `io.github.zhangrongshun.util.sm` | `Sm2Utils` | SM2 非对称加解密（C1C3C2/C1C2C3）与 SM3 签名（DER/64 字节 `r||s`），密钥 X.509/PKCS#8 编解码 |
 | `io.github.zhangrongshun.util.sm` | `Sm3Utils` | 国密 SM3 摘要、HMAC-SM3；字符串/输入流/文件（流式分块）摘要 |
 | `io.github.zhangrongshun.util.sm` | `Sm4Utils` | SM4 ECB/CBC（自动或显式 IV）、随机密钥/IV 生成（BouncyCastle） |
+| `io.github.zhangrongshun.util.crypto` | `AesUtils` | AES 对称加解密：ECB/CBC/GCM（128 位标签、可选 AAD），显式/自动 IV，随机密钥/IV 生成（JDK JCE） |
+| `io.github.zhangrongshun.util.crypto` | `RsaUtils` | RSA 非对称加解密（PKCS#1 v1.5）与 SHA256withRSA 签名，密钥 X.509/PKCS#8 编解码、模数读取（JDK JCE） |
 | `io.github.zhangrongshun.util.time` | `TimeUtils` | epoch ↔ ISO-8601 互转、人类可读时长（中文单位） |
 | `io.github.zhangrongshun.util.resilience` | （弹性由 Resilience4j 提供） | 通过 `resilience4j-circuitbreaker` 依赖使用 `io.github.resilience4j.circuitbreaker.CircuitBreaker`（失败率/滑动窗口/慢调用/指标，比自研实现完整） |
 
@@ -148,6 +150,25 @@ byte[] digest = Sm3Utils.hashFile(new File("big.bin"));
 byte[] mac2 = Sm3Utils.hmac(key, data);
 byte[] iv = Sm4Utils.generateIv();                           // 显式 IV
 byte[] ct3 = Sm4Utils.encryptCbcPadding(data, key, iv);
+```
+
+### 标准加密（AES / RSA）
+
+```java
+// AES：ECB/CBC/GCM，与国密 Sm4Utils 对称互补
+byte[] aesKey = AesUtils.generateKey(128);                   // 128/192/256 位
+byte[] iv = AesUtils.generateIv();                           // 16 字节
+byte[] ct = AesUtils.encryptCbc(data, aesKey, iv);           // 纯密文
+byte[] pt = AesUtils.decryptCbc(ct, aesKey, iv);
+byte[] ctAuto = AesUtils.encryptGcm(data, aesKey);           // IV||密文||标签，认证加密
+byte[] ptAuto = AesUtils.decryptGcm(ctAuto, aesKey);
+
+// RSA：加密 + SHA256withRSA 签名
+KeyPair rsa = RsaUtils.generateKeyPair(2048);                // 建议 ≥2048 位
+byte[] enc = RsaUtils.encrypt(rsa.getPublic(), smallData);   // 明文 ≤ keySize/8-11 字节
+byte[] dec = RsaUtils.decrypt(rsa.getPrivate(), enc);
+byte[] sig = RsaUtils.sign(rsa.getPrivate(), data);
+boolean ok = RsaUtils.verify(rsa.getPublic(), data, sig);
 ```
 
 ### 限速

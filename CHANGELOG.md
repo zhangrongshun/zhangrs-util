@@ -19,6 +19,8 @@
 - 国密：`Sm2Utils`（SM2 非对称加解密，C1C3C2/C1C2C3 两种密文格式；SM3 数字签名，DER 与 64 字节 `r||s` 裸签名两种格式；密钥对 X.509/PKCS#8 编解码；标准 sm2p256v1 曲线，用户 ID 采用 GM/T 0003.4 默认值）
 - 国密：`Sm3Utils.hash(String, Charset)` / `hash(InputStream)`（流式分块，内存安全）/ `hashFile(File)`，方便大文件与字符串摘要
 - 国密：`Sm4Utils.generateIv()` 与显式 IV 的 `encryptCbcPadding`/`decryptCbcPadding` 重载（确定性场景，纯密文不前置 IV）
+- 加密：`AesUtils`（JDK JCE 标准 AES：ECB/CBC/GCM，128 位认证标签与可选 AAD；显式 IV 纯密文、自动 IV 前置；随机密钥 128/192/256 位与 IV 生成）
+- 加密：`RsaUtils`（JDK JCE 标准 RSA：PKCS#1 v1.5 加解密、SHA256withRSA 签名；密钥 X.509/PKCS#8 编解码、模数读取；建议 ≥2048 位）
 
 ### Changed
 
@@ -43,6 +45,7 @@
 - 新增 `BitUtilsTest`（位域/区间/popcount/循环移位/字节序翻转/越界校验）、`TimeUtilsTest`（ISO-8601 往返、零值省略、负数、大时长不溢出）
 - 新增 `Sm2UtilsTest`（加解密 C1C3C2/C1C2C3 往返、随机化、错钥失败、DER/裸签名验证、密钥编解码、空/非 EC 校验）、补充 `Sm3UtilsTest`（字符串/流/文件摘要一致）、`Sm4UtilsTest`（显式 IV 往返与确定性、错误 IV 失败）
 - 新增 `Resilience4jCircuitBreakerTest`（R4j 冒烟：CLOSED→OPEN→熔断拒绝、OPEN→HALF_OPEN→CLOSED 恢复；验证 `resilience4j-circuitbreaker` 依赖在类路径上可用且行为符合预期；移除自研 `CircuitBreakerTest`）
+- 新增 `AesUtilsTest`（ECB/CBC/GCM 往返、显式/自动 IV、AAD 认证失败、篡改检测、256 位守卫、参数校验）、`RsaUtilsTest`（加解密/签名往返、错钥失败、密钥编解码、模数、非 RSA 拒绝）
 - 覆盖率：行 87.8% → 95.5%，指令 95.9%，分支 88.1% → 94.3%（146 → 224 个测试）
 
 ## [1.0.0] - 2026-12-28
