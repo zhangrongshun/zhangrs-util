@@ -10,6 +10,7 @@
 | `io.github.zhangrongshun.util` | `LongRadixConverter` | 枚举式进制转换器：16/36/62 进制 × 大小写优先两种字母表，支持定长补零输出 |
 | `io.github.zhangrongshun.util` | `PasswordGenerator` | 密码生成：`SecureRandom`，保证大小写/数字/特殊字符各至少一个、首字符为字母、相邻不重复，可排除易混淆字符（i l o I O 0 1） |
 | `io.github.zhangrongshun.util` | `RandomStringGenerator` | 指定字母表的随机字符串生成（可注入随机源，`nextAlphanumeric` 快捷方法） |
+| `io.github.zhangrongshun.util` | `UUIDUtils` | UUID 字符串校验/解析、16 字节与无填充 URL Base64 编解码、32 位去横线十六进制 |
 | `io.github.zhangrongshun.util` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
 | `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
@@ -20,10 +21,14 @@
 | `io.github.zhangrongshun.util.io` | `TarUtils` | 目录/文件 tar 打包与解包（GNU 长文件名，解包含 Zip-Slip 越界防护） |
 | `io.github.zhangrongshun.util.io` | `GzipUtils` | gzip 压缩/解压（commons-compress），内存/流/文件三种入口，支持文件名头与串联成员、级别 -1~9 |
 | `io.github.zhangrongshun.util.io` | `ZipUtils` | 目录/文件 zip 打包与解包（Zip-Slip 越界防护，目录条目以 '/' 结尾，用 ZipFile 随机读解压） |
+| `io.github.zhangrongshun.util.io` | `Bzip2Utils` | bzip2 压缩/解压（commons-compress 内建），块大小 1~9，内存/流/文件三种入口 |
+| `io.github.zhangrongshun.util.io` | `XzUtils` | XZ（LZMA2）压缩/解压（commons-compress + `org.tukaani:xz`），预设 0~9、串联流，内存/流/文件三种入口 |
+| `io.github.zhangrongshun.util.io` | `SevenZUtils` | 7z 归档打包/解包（commons-compress + `org.tukaani:xz`，LZMA2 默认），Zip-Slip 防护 |
 | `io.github.zhangrongshun.util.io` | `ObjectUtils` | 基于 Java 序列化的深拷贝、`serialize`/`deserialize` |
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
 | `io.github.zhangrongshun.util.math` | `BitUtils` | 位运算：位域抽取/区间置清/popcount/循环移位/位反转/字节序翻转（位 0 为最低位） |
 | `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加与 URL 级助手 `extractQuery`/`stripQuery`/`parseUrlQuery`（x-www-form-urlencoded，UTF-8） |
+| `io.github.zhangrongshun.util.net` | `IpUtils` | IPv4/IPv6 解析（无 DNS）、字节互转、CIDR 子网判断（`isInSubnet`），IPv6 手写解析支持 `::` 压缩与 IPv4 映射尾部 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
@@ -199,6 +204,43 @@ ZipUtils.zip(Paths.get("D:\\data"), Paths.get("D:\\out.zip"), "a.txt", "sub");
 
 // 解包（自动创建目标目录，拒绝越界条目路径）
 ZipUtils.unzip(Paths.get("D:\\out.zip"), Paths.get("D:\\extracted"));
+```
+
+### bzip2 / xz / 7z
+
+```java
+// bzip2（块大小 1~9）与 xz（预设 0~9），与 gzip 同构
+byte[] bz = Bzip2Utils.compress(data);
+byte[] data2 = Bzip2Utils.decompress(bz);
+byte[] xz = XzUtils.compress(data, 9);           // 压缩率最高
+byte[] data3 = XzUtils.decompress(xz);
+Bzip2Utils.compress(new File("a.txt"), new File("a.txt.bz2"));
+XzUtils.decompress(new File("a.txt.xz"), new File("b.txt"));
+
+// 7z：目录打包与解包（与 zip 同构）
+SevenZUtils.compress(Paths.get("D:\\data"), Paths.get("D:\\out.7z"), "a.txt", "sub");
+SevenZUtils.decompress(Paths.get("D:\\out.7z"), Paths.get("D:\\extracted"));
+```
+
+### IP 地址与 UUID
+
+```java
+// IP 解析与子网判断
+boolean ok = IpUtils.isValid("192.168.1.5");                 // IPv4/IPv6 通用
+boolean v6 = IpUtils.isIpv6("2001:db8::1");
+long v4 = IpUtils.ipv4ToLong("192.168.1.1");                 // 3232235777
+String dotted = IpUtils.longToIpv4(3232235777L);
+byte[] addr = IpUtils.toBytes("2001:db8::1");                // 16 字节（IPv4 为 4 字节）
+boolean inNet = IpUtils.isInSubnet("192.168.1.5", "192.168.1.0/24");   // true
+boolean inNet6 = IpUtils.isInSubnet("2001:db8::5", "2001:db8::/64");   // true
+
+// UUID
+UUID uuid = UUIDUtils.randomUuid();                          // 随机 UUID
+String hex32 = UUIDUtils.randomUuidNoDashes();               // 32 位十六进制
+UUID parsed = UUIDUtils.fromString("550e8400-e29b-41d4-a716-446655440000");
+byte[] uuidBytes = UUIDUtils.toBytes(uuid);                  // 16 字节
+String b64 = UUIDUtils.toBase64(uuid);                       // 22 字符 URL Base64
+UUID back = UUIDUtils.fromBase64(b64);
 ```
 
 ### 限速

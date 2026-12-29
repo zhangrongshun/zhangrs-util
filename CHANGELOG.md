@@ -23,6 +23,11 @@
 - 加密：`RsaUtils`（JDK JCE 标准 RSA：PKCS#1 v1.5 加解密、SHA256withRSA 签名；密钥 X.509/PKCS#8 编解码、模数读取；建议 ≥2048 位）
 - IO：`GzipUtils`（基于 commons-compress 的 gzip 压缩/解压：内存/流/文件三种入口；压缩级别 -1~9、gzip 头文件名、串联成员解压；流式不关闭调用方流，文件入口包装 `UncheckedIOException`）
 - IO：`ZipUtils`（基于 commons-compress 的 zip 打包/解包：目录递归、目录条目以 '/' 结尾、Zip-Slip 越界防护、`ZipFile` 随机读解压、`UncheckedIOException`）
+- IO：`Bzip2Utils`（bzip2 压缩/解压，commons-compress 内建：块大小 1~9，内存/流/文件三种入口）
+- IO：`XzUtils`（XZ/LZMA2 压缩/解压：预设 0~9、兼容串联 XZ 流，内存/流/文件三种入口）
+- IO：`SevenZUtils`（7z 归档打包/解包，LZMA2 默认压缩、Zip-Slip 越界防护；新依赖 `org.tukaani:xz:1.9`）
+- 网络：`IpUtils`（IPv4/IPv6 解析与字节互转、CIDR 子网判断；IPv6 手写解析（无 DNS），支持 `::` 压缩、IPv4 映射尾部，拒绝前导零）
+- 通用：`UUIDUtils`（UUID 字符串校验/解析、16 字节编解码、无填充 URL Base64 编解码、32 位去横线十六进制）
 
 ### Changed
 
@@ -50,7 +55,9 @@
 - 新增 `AesUtilsTest`（ECB/CBC/GCM 往返、显式/自动 IV、AAD 认证失败、篡改检测、256 位守卫、参数校验）、`RsaUtilsTest`（加解密/签名往返、错钥失败、密钥编解码、模数、非 RSA 拒绝）
 - 新增 `GzipUtilsTest`（字节/流/文件往返、各级别、文件名头、串联成员、调用方流不被关闭、参数校验）
 - 新增 `ZipUtilsTest`（文件+嵌套目录往返、忽略不存在路径、空 paths 拒绝、Zip-Slip/绝对路径拒绝、父目录自动创建）
-- 覆盖率：行 87.8% → 95.5%，指令 95.5%，分支 88.1% → 94.4%（146 → 253 个测试）
+- 新增 `IpUtilsTest`（IPv4/IPv6 校验与字节解析、子网判断、IPv6 往返、非法参数拒绝）、`UUIDUtilsTest`（随机/解析/字节/Base64 往返、非法格式拒绝）
+- 新增 `Bzip2UtilsTest`（字节/流/文件往返、块大小边界、非法参数拒绝）、`XzUtilsTest`（字节/流/文件往返、预设边界、串联流、非法参数拒绝）、`SevenZUtilsTest`（7z 打包/解包往返、忽略不存在路径、Zip-Slip 越界拒绝）
+- 覆盖率：行 87.8% → 95.6%，指令 95.3%，分支 88.1% → 93.1%（146 → 283 个测试）
 
 ## [1.0.0] - 2026-12-28
 
