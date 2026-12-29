@@ -1,4 +1,4 @@
-package io.github.zhangrongshun.util;
+package io.github.zhangrongshun.util.id;
 
 import java.util.Base64;
 import java.util.Objects;

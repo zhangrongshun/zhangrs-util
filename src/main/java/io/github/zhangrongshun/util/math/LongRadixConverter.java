@@ -1,4 +1,4 @@
-package io.github.zhangrongshun.util;
+package io.github.zhangrongshun.util.math;
 
 import java.lang.reflect.Field;
 import java.nio.charset.Charset;

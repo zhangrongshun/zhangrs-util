@@ -1,4 +1,4 @@
-package io.github.zhangrongshun.util;
+package io.github.zhangrongshun.util.math;
 
 /**
  * long 与各进制（2-62）字符串互转工具。

@@ -1,6 +1,8 @@
 package io.github.zhangrongshun.util.net;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -288,6 +290,203 @@ public final class IpUtils {
             }
         }
         return true;
+    }
+
+    /**
+     * 判断 IP 是否属于任一给定 CIDR 网段（多网段，任一命中即 true）。
+     *
+     * <p>基于 {@link CidrTrie}（最短路径/最长前缀匹配）实现，等价于
+     * {@link #mostSpecificSubnet(String, String...)} 返回非 null。</p>
+     *
+     * @param ip    IP 地址（IPv4 或 IPv6）
+     * @param cidrs CIDR 网段集合，非空（可为空集合，恒 false）
+     * @return 属于任一网段返回 true
+     * @throws IllegalArgumentException ip 或任一 cidr 非法时抛出
+     */
+    public static boolean isInSubnet(String ip, Collection<String> cidrs) {
+        Objects.requireNonNull(cidrs, "cidrs");
+        return new CidrTrie(cidrs).isInSubnet(ip);
+    }
+
+    /**
+     * 最长前缀匹配（路由"最短路径"法）：返回包含 ip 的最精确网段（前缀最长、Trie 路径最短），
+     * 无命中返回 null。
+     *
+     * <p>例如给定 {@code 10.0.0.0/8, 10.1.0.0/16, 10.1.2.0/24}，查询 {@code 10.1.2.3}
+     * 返回 {@code 10.1.2.0/24}（三个网段都包含该 IP，取前缀最长/最具体者）。</p>
+     *
+     * @param ip    IP 地址（IPv4 或 IPv6）
+     * @param cidrs CIDR 网段
+     * @return 最精确匹配的网段字符串；无命中返回 null
+     * @throws IllegalArgumentException ip 或任一 cidr 非法时抛出
+     */
+    public static String mostSpecificSubnet(String ip, String... cidrs) {
+        Objects.requireNonNull(cidrs, "cidrs");
+        return new CidrTrie(Arrays.asList(cidrs)).mostSpecificSubnet(ip);
+    }
+
+    /**
+     * 可复用的 CIDR 网段判定 Trie（路由最短路径/最长前缀匹配）。
+     *
+     * <p>一次构建、多次查询：内部维护 IPv4 与 IPv6 两棵二进制 Trie，插入时按位从高位到低位
+     * 记录每个网段的网络节点，查询时沿 IP 位路径下行，命中最深（前缀最长）的网络节点。
+     * IPv4 与 IPv6 网段按地址族隔离，v4 地址不会命中 v6 网段，反之亦然。</p>
+     */
+    public static final class CidrTrie {
+
+        private final Node ipv4Root = new Node();
+        private final Node ipv6Root = new Node();
+
+        /**
+         * 从 CIDR 集合构建 Trie。
+         *
+         * @param cidrs CIDR 网段集合，非空
+         * @throws IllegalArgumentException 任一 cidr 非法时抛出
+         */
+        public CidrTrie(Collection<String> cidrs) {
+            Objects.requireNonNull(cidrs, "cidrs");
+            for (String cidr : cidrs) {
+                add(cidr);
+            }
+        }
+
+        /**
+         * 从可变参数 CIDR 构建 Trie。
+         *
+         * @param cidrs CIDR 网段
+         * @return Trie
+         */
+        public static CidrTrie of(String... cidrs) {
+            Objects.requireNonNull(cidrs, "cidrs");
+            return new CidrTrie(Arrays.asList(cidrs));
+        }
+
+        /**
+         * 添加一个 CIDR 网段。
+         *
+         * @param cidr CIDR 网段，非空
+         * @throws IllegalArgumentException cidr 非法时抛出
+         */
+        public void add(String cidr) {
+            Objects.requireNonNull(cidr, "cidr");
+            Cidr parsed = parseCidr(cidr);
+            Node root = parsed.ipv4 ? ipv4Root : ipv6Root;
+            Node cur = root;
+            for (int bit = 0; bit < parsed.prefix; bit++) {
+                int b = (parsed.address[bit / 8] >> (7 - (bit % 8))) & 1;
+                if (b == 0) {
+                    if (cur.zero == null) {
+                        cur.zero = new Node();
+                    }
+                    cur = cur.zero;
+                } else {
+                    if (cur.one == null) {
+                        cur.one = new Node();
+                    }
+                    cur = cur.one;
+                }
+            }
+            cur.network = cidr;
+        }
+
+        /**
+         * 判断 IP 是否命中任一已添加网段。
+         *
+         * @param ip IP 地址（IPv4 或 IPv6）
+         * @return 命中返回 true
+         * @throws IllegalArgumentException ip 非法时抛出
+         */
+        public boolean isInSubnet(String ip) {
+            return mostSpecificSubnet(ip) != null;
+        }
+
+        /**
+         * 最长前缀匹配（最短路径法）：返回包含 ip 的最精确（前缀最长）网段，无命中返回 null。
+         *
+         * @param ip IP 地址（IPv4 或 IPv6）
+         * @return 最精确匹配网段；无命中返回 null
+         * @throws IllegalArgumentException ip 非法时抛出
+         */
+        public String mostSpecificSubnet(String ip) {
+            Objects.requireNonNull(ip, "ip");
+            if (isIpv4(ip)) {
+                return query(ipv4Bytes(ip), ipv4Root);
+            }
+            if (isIpv6(ip)) {
+                return query(ipv6ToBytes(ip), ipv6Root);
+            }
+            throw new IllegalArgumentException("invalid IP: " + ip);
+        }
+    }
+
+    private static String query(byte[] ip, Node root) {
+        Node cur = root;
+        String best = cur.network;
+        int totalBits = ip.length * 8;
+        for (int bit = 0; bit < totalBits; bit++) {
+            int b = (ip[bit / 8] >> (7 - (bit % 8))) & 1;
+            cur = (b == 0) ? cur.zero : cur.one;
+            if (cur == null) {
+                break;
+            }
+            if (cur.network != null) {
+                best = cur.network;
+            }
+        }
+        return best;
+    }
+
+    private static byte[] ipv4Bytes(String ip) {
+        long v = ipv4ToLong(ip);
+        return new byte[]{(byte) (v >> 24), (byte) (v >> 16), (byte) (v >> 8), (byte) v};
+    }
+
+    private static Cidr parseCidr(String cidr) {
+        int slash = cidr.indexOf('/');
+        if (slash < 0) {
+            throw new IllegalArgumentException("CIDR must contain '/': " + cidr);
+        }
+        String ipPart = cidr.substring(0, slash);
+        String prefixPart = cidr.substring(slash + 1);
+        int prefix;
+        try {
+            prefix = Integer.parseInt(prefixPart);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("invalid CIDR prefix: " + cidr, e);
+        }
+        if (isIpv4(ipPart)) {
+            if (prefix < 0 || prefix > 32) {
+                throw new IllegalArgumentException("IPv4 prefix must be 0..32: " + cidr);
+            }
+            return new Cidr(ipv4Bytes(ipPart), prefix, true);
+        }
+        if (isIpv6(ipPart)) {
+            if (prefix < 0 || prefix > 128) {
+                throw new IllegalArgumentException("IPv6 prefix must be 0..128: " + cidr);
+            }
+            return new Cidr(ipv6ToBytes(ipPart), prefix, false);
+        }
+        throw new IllegalArgumentException("invalid CIDR: " + cidr);
+    }
+
+    private static final class Node {
+
+        private Node zero;
+        private Node one;
+        private String network;
+    }
+
+    private static final class Cidr {
+
+        private final byte[] address;
+        private final int prefix;
+        private final boolean ipv4;
+
+        private Cidr(byte[] address, int prefix, boolean ipv4) {
+            this.address = address;
+            this.prefix = prefix;
+            this.ipv4 = ipv4;
+        }
     }
 
     /** 按 RFC 5952 把 16 字节格式化为压缩 IPv6（小写十六进制）。 */

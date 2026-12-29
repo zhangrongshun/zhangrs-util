@@ -1,4 +1,4 @@
-package io.github.zhangrongshun.util;
+package io.github.zhangrongshun.util.text;
 
 import java.security.SecureRandom;
 

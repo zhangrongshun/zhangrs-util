@@ -1,4 +1,4 @@
-package io.github.zhangrongshun.util;
+package io.github.zhangrongshun.util.system;
 
 /**
  * JDK 版本工具类，用于判断当前运行的 JDK 版本。

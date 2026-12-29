@@ -6,12 +6,12 @@
 
 | 包 | 类 | 说明 |
 |---|---|---|
-| `io.github.zhangrongshun.util` | `DigitUtils` | long ↔ 2~62 进制字符串互转（≤36 进制直接复用 JDK，与 `Long.toString`/`Long.parseLong` 兼容） |
-| `io.github.zhangrongshun.util` | `LongRadixConverter` | 枚举式进制转换器：16/36/62 进制 × 大小写优先两种字母表，支持定长补零输出 |
-| `io.github.zhangrongshun.util` | `PasswordGenerator` | 密码生成：`SecureRandom`，保证大小写/数字/特殊字符各至少一个、首字符为字母、相邻不重复，可排除易混淆字符（i l o I O 0 1） |
-| `io.github.zhangrongshun.util` | `RandomStringGenerator` | 指定字母表的随机字符串生成（可注入随机源，`nextAlphanumeric` 快捷方法） |
-| `io.github.zhangrongshun.util` | `UUIDUtils` | UUID 字符串校验/解析、16 字节与无填充 URL Base64 编解码、32 位去横线十六进制 |
-| `io.github.zhangrongshun.util` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
+| `io.github.zhangrongshun.util.math` | `DigitUtils` | long ↔ 2~62 进制字符串互转（≤36 进制直接复用 JDK，与 `Long.toString`/`Long.parseLong` 兼容） |
+| `io.github.zhangrongshun.util.math` | `LongRadixConverter` | 枚举式进制转换器：16/36/62 进制 × 大小写优先两种字母表，支持定长补零输出 |
+| `io.github.zhangrongshun.util.text` | `PasswordGenerator` | 密码生成：`SecureRandom`，保证大小写/数字/特殊字符各至少一个、首字符为字母、相邻不重复，可排除易混淆字符（i l o I O 0 1） |
+| `io.github.zhangrongshun.util.text` | `RandomStringGenerator` | 指定字母表的随机字符串生成（可注入随机源，`nextAlphanumeric` 快捷方法） |
+| `io.github.zhangrongshun.util.id` | `UUIDUtils` | UUID 字符串校验/解析、16 字节与无填充 URL Base64 编解码、32 位去横线十六进制 |
+| `io.github.zhangrongshun.util.system` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
 | `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
 | `io.github.zhangrongshun.util.codec` | `HexUtils` | 十六进制编解码（位对齐语义，保留前导零字节，小写/大写两种字母表） |
@@ -28,7 +28,7 @@
 | `io.github.zhangrongshun.util.math` | `NumberUtils` | 任意精度进制转换（BigInteger） |
 | `io.github.zhangrongshun.util.math` | `BitUtils` | 位运算：位域抽取/区间置清/popcount/循环移位/位反转/字节序翻转（位 0 为最低位） |
 | `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加与 URL 级助手 `extractQuery`/`stripQuery`/`parseUrlQuery`（x-www-form-urlencoded，UTF-8） |
-| `io.github.zhangrongshun.util.net` | `IpUtils` | IPv4/IPv6 解析（无 DNS）、字节互转、CIDR 子网判断（`isInSubnet`），IPv6 手写解析支持 `::` 压缩与 IPv4 映射尾部 |
+| `io.github.zhangrongshun.util.net` | `IpUtils` | IPv4/IPv6 解析（无 DNS）、字节互转、CIDR 子网判断；多网段判定 `isInSubnet(ip, Collection)`、最长前缀/最短路径法 `mostSpecificSubnet` 与可复用 `CidrTrie` |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
@@ -233,6 +233,14 @@ String dotted = IpUtils.longToIpv4(3232235777L);
 byte[] addr = IpUtils.toBytes("2001:db8::1");                // 16 字节（IPv4 为 4 字节）
 boolean inNet = IpUtils.isInSubnet("192.168.1.5", "192.168.1.0/24");   // true
 boolean inNet6 = IpUtils.isInSubnet("2001:db8::5", "2001:db8::/64");   // true
+
+// 多网段判定与最长前缀（路由最短路径法）
+boolean inAny = IpUtils.isInSubnet("10.1.2.3",
+        Arrays.asList("10.0.0.0/8", "192.168.0.0/16"));                // true
+String best = IpUtils.mostSpecificSubnet("10.1.2.3",
+        "10.0.0.0/8", "10.1.0.0/16", "10.1.2.0/24");                  // "10.1.2.0/24"
+IpUtils.CidrTrie trie = IpUtils.CidrTrie.of("10.0.0.0/8", "2001:db8::/64");
+boolean hit = trie.isInSubnet("10.1.2.3");                             // 一次构建多次查询
 
 // UUID
 UUID uuid = UUIDUtils.randomUuid();                          // 随机 UUID

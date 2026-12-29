@@ -27,6 +27,7 @@
 - IO：`XzUtils`（XZ/LZMA2 压缩/解压：预设 0~9、兼容串联 XZ 流，内存/流/文件三种入口）
 - IO：`SevenZUtils`（7z 归档打包/解包，LZMA2 默认压缩、Zip-Slip 越界防护；新依赖 `org.tukaani:xz:1.9`）
 - 网络：`IpUtils`（IPv4/IPv6 解析与字节互转、CIDR 子网判断；IPv6 手写解析（无 DNS），支持 `::` 压缩、IPv4 映射尾部，拒绝前导零）
+- 网络：`IpUtils` 多网段与最短路径法：`isInSubnet(ip, Collection)`（任一命中）、`mostSpecificSubnet`（最长前缀/最精确网段）、可复用 `CidrTrie`（二进制 Trie，IPv4/IPv6 分族）
 - 通用：`UUIDUtils`（UUID 字符串校验/解析、16 字节编解码、无填充 URL Base64 编解码、32 位去横线十六进制）
 
 ### Changed
@@ -34,6 +35,7 @@
 - 依赖清理：移除未使用的 jackson-core
 - 弹性：熔断改用 Resilience4j——新增 `resilience4j-circuitbreaker` 1.7.1 依赖（传递 `resilience4j-core`、`vavr` 0.10.2、`slf4j-api` 1.7.x），移除初版自研 `CircuitBreaker`；R4j 提供失败率/滑动窗口/慢调用/指标等完整语义，替代自研的窄语义轻量实现
 - 版本：1.0.0 → 1.1.0
+- 重构：根包 `io.github.zhangrongshun.util` 下 6 个类迁入子包（尽量归位）——`DigitUtils`/`LongRadixConverter` → `math`、`UUIDUtils` → `id`、`PasswordGenerator`/`RandomStringGenerator` → 新包 `text`、`JdkVersionUtil` → 新包 `system`；对应测试类随迁，根包不再留业务类
 
 ### Fixed
 
@@ -56,8 +58,9 @@
 - 新增 `GzipUtilsTest`（字节/流/文件往返、各级别、文件名头、串联成员、调用方流不被关闭、参数校验）
 - 新增 `ZipUtilsTest`（文件+嵌套目录往返、忽略不存在路径、空 paths 拒绝、Zip-Slip/绝对路径拒绝、父目录自动创建）
 - 新增 `IpUtilsTest`（IPv4/IPv6 校验与字节解析、子网判断、IPv6 往返、非法参数拒绝）、`UUIDUtilsTest`（随机/解析/字节/Base64 往返、非法格式拒绝）
+- 新增 `IpUtilsTest` 多网段/最长前缀用例（多网段任一命中、`10.0.0.0/8`+`10.1.0.0/16`+`10.1.2.0/24` 最长前缀、IPv6 最长前缀、`/0` 全命中、地址族隔离、Trie 增查、非法 CIDR 拒绝）
 - 新增 `Bzip2UtilsTest`（字节/流/文件往返、块大小边界、非法参数拒绝）、`XzUtilsTest`（字节/流/文件往返、预设边界、串联流、非法参数拒绝）、`SevenZUtilsTest`（7z 打包/解包往返、忽略不存在路径、Zip-Slip 越界拒绝）
-- 覆盖率：行 87.8% → 95.6%，指令 95.3%，分支 88.1% → 93.1%（146 → 283 个测试）
+- 覆盖率：行 87.8% → 96.0%，指令 95.8%，分支 88.1% → 93.6%（146 → 291 个测试；注：此前若干轮计数含 target/surefire-reports 中已删除的 `CircuitBreakerTest`（12 个）虚增，本轮已剔除并清理该陈旧报告）
 
 ## [1.0.0] - 2026-12-28
 

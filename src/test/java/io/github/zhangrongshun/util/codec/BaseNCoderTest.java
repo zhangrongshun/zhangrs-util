@@ -1,7 +1,7 @@
 package io.github.zhangrongshun.util.codec;
 
 import io.github.zhangrongshun.util.codec.exception.BaseNDecoderException;
-import io.github.zhangrongshun.util.DigitUtils;
+import io.github.zhangrongshun.util.math.DigitUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
