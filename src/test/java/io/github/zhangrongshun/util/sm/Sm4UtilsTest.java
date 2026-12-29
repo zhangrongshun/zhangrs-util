@@ -75,4 +75,48 @@ class Sm4UtilsTest {
         assertThrows(IllegalArgumentException.class, () -> Sm4Utils.decryptCbcPadding(new byte[10], KEY));
         assertThrows(NullPointerException.class, () -> Sm4Utils.decryptCbcPadding(null, KEY));
     }
+
+    @Test
+    void generateIvProducesRandomUsableIv() {
+        byte[] iv1 = Sm4Utils.generateIv();
+        byte[] iv2 = Sm4Utils.generateIv();
+        assertEquals(16, iv1.length);
+        assertFalse(Arrays.equals(iv1, iv2));
+    }
+
+    @Test
+    void explicitIvRoundTripIsDeterministic() throws GeneralSecurityException {
+        byte[] iv = Sm4Utils.generateIv();
+        byte[] plain = "显式 IV 加密".getBytes(StandardCharsets.UTF_8);
+        byte[] cipherText = Sm4Utils.encryptCbcPadding(plain, KEY, iv);
+        // 纯密文，无 IV 前缀
+        assertEquals((plain.length / 16 + 1) * 16, cipherText.length);
+        assertArrayEquals(plain, Sm4Utils.decryptCbcPadding(cipherText, KEY, iv));
+        // 显式 IV 下加解密是确定性的
+        assertArrayEquals(cipherText, Sm4Utils.encryptCbcPadding(plain, KEY, iv));
+    }
+
+    @Test
+    void differentIvChangesCiphertextAndWrongIvFails() throws GeneralSecurityException {
+        byte[] plain = "same plaintext".getBytes(StandardCharsets.UTF_8);
+        byte[] iv1 = Sm4Utils.generateIv();
+        byte[] iv2 = Sm4Utils.generateIv();
+        assertFalse(Arrays.equals(Sm4Utils.encryptCbcPadding(plain, KEY, iv1),
+                Sm4Utils.encryptCbcPadding(plain, KEY, iv2)));
+        // 错误 IV 解不开（PKCS7 填充校验失败）
+        byte[] cipherText = Sm4Utils.encryptCbcPadding(plain, KEY, iv1);
+        assertThrows(GeneralSecurityException.class, () -> Sm4Utils.decryptCbcPadding(cipherText, KEY, iv2));
+    }
+
+    @Test
+    void rejectsInvalidIv() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Sm4Utils.encryptCbcPadding(new byte[1], KEY, new byte[8]));
+        assertThrows(IllegalArgumentException.class,
+                () -> Sm4Utils.decryptCbcPadding(new byte[16], KEY, new byte[8]));
+        assertThrows(NullPointerException.class,
+                () -> Sm4Utils.encryptCbcPadding(new byte[1], KEY, null));
+        assertThrows(NullPointerException.class,
+                () -> Sm4Utils.decryptCbcPadding(new byte[16], KEY, null));
+    }
 }

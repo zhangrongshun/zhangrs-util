@@ -83,6 +83,12 @@
             <artifactId>checker-qual</artifactId>
             <version>${checker-qual.version}</version>
         </dependency>
+        <!-- 熔断：Resilience4j（替代自研实现；circuitbreaker 模块含 io.github.resilience4j.circuitbreaker.*，传递 resilience4j-core + vavr；1.7.x 兼容 JDK 8） -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>1.7.1</version>
+        </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>

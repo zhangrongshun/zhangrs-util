@@ -2,6 +2,11 @@ package io.github.zhangrongshun.util.sm;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -56,8 +61,42 @@ class Sm3UtilsTest {
 
     @Test
     void rejectsNull() {
-        assertThrows(NullPointerException.class, () -> Sm3Utils.hash(null));
+        assertThrows(NullPointerException.class, () -> Sm3Utils.hash((byte[]) null));
         assertThrows(NullPointerException.class, () -> Sm3Utils.hmac(null, new byte[0]));
         assertThrows(NullPointerException.class, () -> Sm3Utils.hmac(new byte[0], null));
+    }
+
+    @Test
+    void hashStringWithCharsetMatchesBytes() {
+        byte[] viaString = Sm3Utils.hash("abc", StandardCharsets.UTF_8);
+        byte[] viaBytes = Sm3Utils.hash("abc".getBytes(StandardCharsets.UTF_8));
+        assertArrayEquals(viaBytes, viaString);
+        assertEquals(32, Sm3Utils.hash("", StandardCharsets.UTF_8).length);
+        assertThrows(NullPointerException.class, () -> Sm3Utils.hash(null, StandardCharsets.UTF_8));
+        assertThrows(NullPointerException.class, () -> Sm3Utils.hash("x", null));
+    }
+
+    @Test
+    void hashStreamMatchesBytes() throws IOException {
+        byte[] data = "国密 SM3 流式摘要".getBytes(StandardCharsets.UTF_8);
+        assertArrayEquals(Sm3Utils.hash(data), Sm3Utils.hash(new ByteArrayInputStream(data)));
+        // 空流也产出 32 字节摘要
+        assertEquals(32, Sm3Utils.hash(new ByteArrayInputStream(new byte[0])).length);
+        assertThrows(NullPointerException.class, () -> Sm3Utils.hash((InputStream) null));
+    }
+
+    @Test
+    void hashFileMatchesBytes() throws IOException {
+        byte[] data = "文件摘要测试内容".getBytes(StandardCharsets.UTF_8);
+        File file = File.createTempFile("sm3", ".bin");
+        try {
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(data);
+            }
+            assertArrayEquals(Sm3Utils.hash(data), Sm3Utils.hashFile(file));
+        } finally {
+            file.delete();
+        }
+        assertThrows(NullPointerException.class, () -> Sm3Utils.hashFile(null));
     }
 }

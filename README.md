@@ -27,9 +27,11 @@
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
 | `io.github.zhangrongshun.util.id` | `SnowflakeIdGenerator` | 雪花算法 ID 生成器（41 位时间戳 + 10 位机器 ID + 12 位序列号，时钟可注入，`parts(long)` 解析各组成部分） |
 | `io.github.zhangrongshun.util.retry` | `RetryUtils` | 指数退避重试执行（可注入等待策略便于测试） |
-| `io.github.zhangrongshun.util.sm` | `Sm3Utils` / `Sm4Utils` | 国密 SM3 摘要、HMAC-SM3、SM4 ECB/CBC（BouncyCastle，支持随机密钥生成） |
+| `io.github.zhangrongshun.util.sm` | `Sm2Utils` | SM2 非对称加解密（C1C3C2/C1C2C3）与 SM3 签名（DER/64 字节 `r||s`），密钥 X.509/PKCS#8 编解码 |
+| `io.github.zhangrongshun.util.sm` | `Sm3Utils` | 国密 SM3 摘要、HMAC-SM3；字符串/输入流/文件（流式分块）摘要 |
+| `io.github.zhangrongshun.util.sm` | `Sm4Utils` | SM4 ECB/CBC（自动或显式 IV）、随机密钥/IV 生成（BouncyCastle） |
 | `io.github.zhangrongshun.util.time` | `TimeUtils` | epoch ↔ ISO-8601 互转、人类可读时长（中文单位） |
-| `io.github.zhangrongshun.util.resilience` | `CircuitBreaker` | 三态熔断器 CLOSED/OPEN/HALF_OPEN（可注入时钟，保护重试/调用） |
+| `io.github.zhangrongshun.util.resilience` | （弹性由 Resilience4j 提供） | 通过 `resilience4j-circuitbreaker` 依赖使用 `io.github.resilience4j.circuitbreaker.CircuitBreaker`（失败率/滑动窗口/慢调用/指标，比自研实现完整） |
 
 ## 快速上手
 
@@ -119,6 +121,35 @@ byte[] ct2 = Sm4Utils.encryptCbcPadding(data, key);
 byte[] pt2 = Sm4Utils.decryptCbcPadding(ct2, key);
 ```
 
+### SM2 非对称加解密与签名
+
+```java
+KeyPair kp = Sm2Utils.generateKeyPair();                     // sm2p256v1 曲线
+
+// 加解密（默认 C1C3C2，GM/T 标准格式）
+byte[] ct = Sm2Utils.encrypt(kp.getPublic(), data);
+byte[] pt = Sm2Utils.decrypt(kp.getPrivate(), ct);
+byte[] ct2 = Sm2Utils.encrypt(kp.getPublic(), data, Sm2Utils.CipherMode.C1C2C3);
+
+// 签名：DER 或 64 字节 r||s 裸签名
+byte[] der = Sm2Utils.sign(kp.getPrivate(), data);
+boolean ok = Sm2Utils.verify(kp.getPublic(), data, der);
+byte[] raw = Sm2Utils.signRaw(kp.getPrivate(), data);        // 64 字节
+boolean ok2 = Sm2Utils.verifyRaw(kp.getPublic(), data, raw);
+
+// 密钥存储/传输：X.509 / PKCS#8 编解码
+byte[] pubEnc = Sm2Utils.encodePublicKey(kp.getPublic());
+byte[] privEnc = Sm2Utils.encodePrivateKey(kp.getPrivate());
+PublicKey pub = Sm2Utils.decodePublicKey(pubEnc);
+PrivateKey priv = Sm2Utils.decodePrivateKey(privEnc);
+
+// SM3 流式/文件摘要（大文件内存安全）
+byte[] digest = Sm3Utils.hashFile(new File("big.bin"));
+byte[] mac2 = Sm3Utils.hmac(key, data);
+byte[] iv = Sm4Utils.generateIv();                           // 显式 IV
+byte[] ct3 = Sm4Utils.encryptCbcPadding(data, key, iv);
+```
+
 ### 限速
 
 ```java
@@ -196,7 +227,7 @@ String hex = RandomStringGenerator.of("0123456789abcdef").next(16);
 RandomStringGenerator seeded = new RandomStringGenerator("01", new Random(42)); // 可重现输出
 ```
 
-### 位运算 / 时长 / 熔断器
+### 位运算 / 时长 / 熔断器（Resilience4j）
 
 ```java
 // 位运算：位 0 为最低位；extract 适合解析雪花 ID 这类位字段布局
@@ -211,12 +242,10 @@ String human = TimeUtils.humanizeDuration(Duration.ofSeconds(3661)); // "1小时
 String iso   = TimeUtils.formatMillis(1234567890123L);               // "2009-02-13T23:31:30.123Z"
 long back    = TimeUtils.parseInstant(iso);
 
-// 熔断器：连续失败熔断，熔断时长后试探，成功复位
-CircuitBreaker breaker = CircuitBreaker.builder()
-        .failureThreshold(5)
-        .openDuration(Duration.ofSeconds(30))
-        .build();
-String result = breaker.execute(() -> externalCall());
+// 熔断：Resilience4j（依赖 resilience4j-circuitbreaker，失败率/滑动窗口/慢调用/指标齐全）
+CircuitBreaker breaker = CircuitBreakerRegistry.ofDefaults()
+        .circuitBreaker("external-api");
+String result = breaker.executeSupplier(() -> externalCall());
 ```
 
 ## 构建

@@ -16,11 +16,14 @@
 - 工程化：JaCoCo `check` 覆盖率熔断（BUNDLE 行/分支 ≥ 90%，低于阈值时构建失败，防止覆盖率静默回退）
 - 数学：`BitUtils`（位运算：位域抽取、区间置 1/清 0、区间 popcount、循环移位、位反转、字节序翻转；位 0 为最低位）
 - 时间：`TimeUtils`（epoch ↔ ISO-8601 互转、人类可读时长 `humanizeDuration`，中文单位且省略零值部分）
-- 弹性：`CircuitBreaker`（三态熔断器 CLOSED → OPEN → HALF_OPEN，可注入纳秒时钟以便确定性测试；`execute(Callable)` 受熔断保护执行）
+- 国密：`Sm2Utils`（SM2 非对称加解密，C1C3C2/C1C2C3 两种密文格式；SM3 数字签名，DER 与 64 字节 `r||s` 裸签名两种格式；密钥对 X.509/PKCS#8 编解码；标准 sm2p256v1 曲线，用户 ID 采用 GM/T 0003.4 默认值）
+- 国密：`Sm3Utils.hash(String, Charset)` / `hash(InputStream)`（流式分块，内存安全）/ `hashFile(File)`，方便大文件与字符串摘要
+- 国密：`Sm4Utils.generateIv()` 与显式 IV 的 `encryptCbcPadding`/`decryptCbcPadding` 重载（确定性场景，纯密文不前置 IV）
 
 ### Changed
 
 - 依赖清理：移除未使用的 jackson-core
+- 弹性：熔断改用 Resilience4j——新增 `resilience4j-circuitbreaker` 1.7.1 依赖（传递 `resilience4j-core`、`vavr` 0.10.2、`slf4j-api` 1.7.x），移除初版自研 `CircuitBreaker`；R4j 提供失败率/滑动窗口/慢调用/指标等完整语义，替代自研的窄语义轻量实现
 - 版本：1.0.0 → 1.1.0
 
 ### Fixed
@@ -37,8 +40,10 @@
 - `RateLimiterWrapperTest`：预热模式（`warmupPeriod`）与 `acquire(int)`/`tryAcquire()`/`tryAcquire(int)` 变体
 - `RetryUtilsTest`：默认 sleeper 正常退避路径
 - 新增 `Base58CoderTest`（已知向量、前导零保留、随机往返、非法/易混淆字符拒绝）、`UrlUtilsTest` URL 级助手
-- 新增 `BitUtilsTest`（位域/区间/popcount/循环移位/字节序翻转/越界校验）、`TimeUtilsTest`（ISO-8601 往返、零值省略、负数、大时长不溢出）、`CircuitBreakerTest`（三态迁移、`execute` 受检/运行时异常、构造器校验）
-- 覆盖率：行 87.8% → 96.2%，指令 96.2%，分支 88.1% → 94.2%（146 → 216 个测试）
+- 新增 `BitUtilsTest`（位域/区间/popcount/循环移位/字节序翻转/越界校验）、`TimeUtilsTest`（ISO-8601 往返、零值省略、负数、大时长不溢出）
+- 新增 `Sm2UtilsTest`（加解密 C1C3C2/C1C2C3 往返、随机化、错钥失败、DER/裸签名验证、密钥编解码、空/非 EC 校验）、补充 `Sm3UtilsTest`（字符串/流/文件摘要一致）、`Sm4UtilsTest`（显式 IV 往返与确定性、错误 IV 失败）
+- 新增 `Resilience4jCircuitBreakerTest`（R4j 冒烟：CLOSED→OPEN→熔断拒绝、OPEN→HALF_OPEN→CLOSED 恢复；验证 `resilience4j-circuitbreaker` 依赖在类路径上可用且行为符合预期；移除自研 `CircuitBreakerTest`）
+- 覆盖率：行 87.8% → 95.5%，指令 95.9%，分支 88.1% → 94.3%（146 → 224 个测试）
 
 ## [1.0.0] - 2026-12-28
 
