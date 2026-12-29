@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OsUtilsTest {
 
@@ -29,6 +30,15 @@ class OsUtilsTest {
         assertEquals(OsUtils.current() == OsUtils.OsType.WINDOWS, OsUtils.isWindows());
         assertEquals(OsUtils.current() == OsUtils.OsType.LINUX, OsUtils.isLinux());
         assertEquals(OsUtils.current() == OsUtils.OsType.MAC, OsUtils.isMac());
+    }
+
+    @Test
+    void isUnixClassification() {
+        assertTrue(OsUtils.isUnix(OsUtils.OsType.LINUX));
+        assertTrue(OsUtils.isUnix(OsUtils.OsType.MAC));
+        assertTrue(OsUtils.isUnix(OsUtils.OsType.UNIX));
+        assertFalse(OsUtils.isUnix(OsUtils.OsType.WINDOWS));
+        assertFalse(OsUtils.isUnix(OsUtils.OsType.UNKNOWN));
     }
 
     @Test

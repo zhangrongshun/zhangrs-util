@@ -29,6 +29,10 @@
 - 网络：`IpUtils`（IPv4/IPv6 解析与字节互转、CIDR 子网判断；IPv6 手写解析（无 DNS），支持 `::` 压缩、IPv4 映射尾部，拒绝前导零）
 - 网络：`IpUtils` 多网段与最短路径法：`isInSubnet(ip, Collection)`（任一命中）、`mostSpecificSubnet`（最长前缀/最精确网段）、可复用 `CidrTrie`（二进制 Trie，IPv4/IPv6 分族）
 - 通用：`UUIDUtils`（UUID 字符串校验/解析、16 字节编解码、无填充 URL Base64 编解码、32 位去横线十六进制）
+- 时间：`DateUtils`（`java.util.Date` ↔ `java.time` 互转；`yyyy-MM-dd`/`yyyy-MM-dd HH:mm:ss` 及自定义模式格式化、严格解析）
+- 系统：`OsUtils`（OS 检测：`isWindows`/`isLinux`/`isMac`/`isUnix`、OS 名称/架构、行/路径分隔符；分类逻辑可测，`darwin` 不误判为 Windows）
+- 网络：`PortUtils`（空闲端口探测：系统分配 `findFreePort()`、指定范围扫描 `findFreePort(from,to)`；占用判断 `isPortAvailable`，基于 ServerSocket 绑定）
+- 网络：`TcpProbe`（远程 TCP 端口连通性探测：`isConnectable(host, port[, timeout])` 一次连接成功/失败，默认超时 3s，拒绝/超时/DNS 失败/不可达→false；`probe(...)` 额外返回连接耗时毫秒）
 
 ### Changed
 
@@ -60,7 +64,9 @@
 - 新增 `IpUtilsTest`（IPv4/IPv6 校验与字节解析、子网判断、IPv6 往返、非法参数拒绝）、`UUIDUtilsTest`（随机/解析/字节/Base64 往返、非法格式拒绝）
 - 新增 `IpUtilsTest` 多网段/最长前缀用例（多网段任一命中、`10.0.0.0/8`+`10.1.0.0/16`+`10.1.2.0/24` 最长前缀、IPv6 最长前缀、`/0` 全命中、地址族隔离、Trie 增查、非法 CIDR 拒绝）
 - 新增 `Bzip2UtilsTest`（字节/流/文件往返、块大小边界、非法参数拒绝）、`XzUtilsTest`（字节/流/文件往返、预设边界、串联流、非法参数拒绝）、`SevenZUtilsTest`（7z 打包/解包往返、忽略不存在路径、Zip-Slip 越界拒绝）
-- 覆盖率：行 87.8% → 96.0%，指令 95.8%，分支 88.1% → 93.6%（146 → 291 个测试；注：此前若干轮计数含 target/surefire-reports 中已删除的 `CircuitBreakerTest`（12 个）虚增，本轮已剔除并清理该陈旧报告）
+- 新增 `DateUtilsTest`（Date↔LocalDate/LocalDateTime/Instant 往返、格式化/解析往返、严格解析拒绝非法、null 拒绝）、`OsUtilsTest`（OS 分类（darwin→MAC）、当前 OS 接线、平台属性、null 拒绝）、`PortUtilsTest`（系统/范围找空闲端口、占用中检测、参数校验）
+- 新增 `TcpProbeTest`（本机监听端口可达、端口关闭/主机不可解析→不可达、`probe` 返回耗时与 `toString`、参数校验）
+- 覆盖率：行 87.8% → 96.0%，指令 95.6%，分支 88.1% → 93.2%（146 → 309 个测试；注：此前若干轮计数含 target/surefire-reports 中已删除的 `CircuitBreakerTest`（12 个）虚增，本轮已剔除并清理该陈旧报告）
 
 ## [1.0.0] - 2026-12-28
 

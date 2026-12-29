@@ -12,6 +12,7 @@
 | `io.github.zhangrongshun.util.text` | `RandomStringGenerator` | 指定字母表的随机字符串生成（可注入随机源，`nextAlphanumeric` 快捷方法） |
 | `io.github.zhangrongshun.util.id` | `UUIDUtils` | UUID 字符串校验/解析、16 字节与无填充 URL Base64 编解码、32 位去横线十六进制 |
 | `io.github.zhangrongshun.util.system` | `JdkVersionUtil` | 运行时 JDK 版本判断 |
+| `io.github.zhangrongshun.util.system` | `OsUtils` | 操作系统检测：`isWindows`/`isLinux`/`isMac`/`isUnix`、OS 名称/架构、行/路径分隔符 |
 | `io.github.zhangrongshun.util.codec` | `BaseNCoder` | 把字节视为无符号大整数做 16/36/62 进制数值编码（BigInteger 语义，前导零字节不保留） |
 | `io.github.zhangrongshun.util.codec` | `Base32Coder` | Base32 / Base32Hex 编解码（commons-codec） |
 | `io.github.zhangrongshun.util.codec` | `HexUtils` | 十六进制编解码（位对齐语义，保留前导零字节，小写/大写两种字母表） |
@@ -29,6 +30,8 @@
 | `io.github.zhangrongshun.util.math` | `BitUtils` | 位运算：位域抽取/区间置清/popcount/循环移位/位反转/字节序翻转（位 0 为最低位） |
 | `io.github.zhangrongshun.util.net` | `UrlUtils` | URL query 解析/构建/追加与 URL 级助手 `extractQuery`/`stripQuery`/`parseUrlQuery`（x-www-form-urlencoded，UTF-8） |
 | `io.github.zhangrongshun.util.net` | `IpUtils` | IPv4/IPv6 解析（无 DNS）、字节互转、CIDR 子网判断；多网段判定 `isInSubnet(ip, Collection)`、最长前缀/最短路径法 `mostSpecificSubnet` 与可复用 `CidrTrie` |
+| `io.github.zhangrongshun.util.net` | `PortUtils` | 端口探测：`findFreePort`（系统分配/指定范围扫描）、`isPortAvailable`（ServerSocket 绑定探测） |
+| `io.github.zhangrongshun.util.net` | `TcpProbe` | 远程 TCP 端口连通性探测：`isConnectable(host, port[, timeout])`（连接失败/超时/解析失败→false）、`probe(...)`（含连接耗时毫秒） |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimiterWrapper` | Guava RateLimiter 的 Builder 包装，支持运行期改速率 |
 | `io.github.zhangrongshun.util.ratelimit` | `RateLimitOutputStream` / `RateLimitInputStream` | 限速输出/输入流（令牌桶，桶容量为 1 秒配额） |
 | `io.github.zhangrongshun.util.ratelimit` | `TokenBucket` | 通用令牌桶原语（可注入时钟，亚令牌精度按时间累积） |
@@ -40,6 +43,7 @@
 | `io.github.zhangrongshun.util.crypto` | `AesUtils` | AES 对称加解密：ECB/CBC/GCM（128 位标签、可选 AAD），显式/自动 IV，随机密钥/IV 生成（JDK JCE） |
 | `io.github.zhangrongshun.util.crypto` | `RsaUtils` | RSA 非对称加解密（PKCS#1 v1.5）与 SHA256withRSA 签名，密钥 X.509/PKCS#8 编解码、模数读取（JDK JCE） |
 | `io.github.zhangrongshun.util.time` | `TimeUtils` | epoch ↔ ISO-8601 互转、人类可读时长（中文单位） |
+| `io.github.zhangrongshun.util.time` | `DateUtils` | `java.util.Date` ↔ `java.time` 互转、`yyyy-MM-dd`/`yyyy-MM-dd HH:mm:ss` 及自定义模式格式化/严格解析 |
 | `io.github.zhangrongshun.util.resilience` | （弹性由 Resilience4j 提供） | 通过 `resilience4j-circuitbreaker` 依赖使用 `io.github.resilience4j.circuitbreaker.CircuitBreaker`（失败率/滑动窗口/慢调用/指标，比自研实现完整） |
 
 ## 快速上手

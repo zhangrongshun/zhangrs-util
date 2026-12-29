@@ -42,7 +42,11 @@ public final class OsUtils {
 
     /** 是否类 Unix（Linux/macOS/其他 Unix 衍生，不含 Windows）。 */
     public static boolean isUnix() {
-        OsType type = current();
+        return isUnix(current());
+    }
+
+    /** 给定类型是否属类 Unix（不依赖真实系统，便于测试）。 */
+    static boolean isUnix(OsType type) {
         return type == OsType.LINUX || type == OsType.MAC || type == OsType.UNIX;
     }
 
@@ -70,7 +74,7 @@ public final class OsUtils {
     static OsType classify(String osName) {
         Objects.requireNonNull(osName, "osName");
         String lower = osName.toLowerCase(Locale.ROOT);
-        if (lower.contains("win")) {
+        if (lower.contains("windows")) {
             return OsType.WINDOWS;
         }
         if (lower.contains("mac") || lower.contains("darwin")) {
