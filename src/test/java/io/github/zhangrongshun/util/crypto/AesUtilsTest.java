@@ -69,10 +69,10 @@ class AesUtilsTest {
         assertArrayEquals(DATA, AesUtils.decryptCbc(ivAndCipherText, KEY));
         // 自动 IV 随机化
         assertFalse(Arrays.equals(ivAndCipherText, AesUtils.encryptCbc(DATA, KEY)));
-        // 错误 IV 解不开
+        // 错误 IV：CBC 只影响第一个明文块，解密仍会成功但产生错误明文（不抛异常）
         byte[] otherIv = AesUtils.generateIv();
-        assertThrows(GeneralSecurityException.class,
-                () -> AesUtils.decryptCbc(AesUtils.encryptCbc(DATA, KEY, otherIv), KEY, AesUtils.generateIv()));
+        byte[] corrupted = AesUtils.decryptCbc(AesUtils.encryptCbc(DATA, KEY, otherIv), KEY, AesUtils.generateIv());
+        assertFalse(Arrays.equals(DATA, corrupted));
     }
 
     @Test
